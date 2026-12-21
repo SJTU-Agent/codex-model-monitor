@@ -1,0 +1,3 @@
+interface:
+  display_name: "模型监控"
+  short_description: "显示 Codex 输入框旁的简版模型标签，或查看各轮请求与服务端回报"

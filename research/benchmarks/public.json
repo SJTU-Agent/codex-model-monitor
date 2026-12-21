@@ -1,0 +1,830 @@
+{
+  "method": "candidate-v1",
+  "calibration": "frozen problem partitions 4/2/4 by hash, no duplicated problems across groups",
+  "sequence": "AAAAAA / AABAAA / AABBBA. Counts by six distinct problems. Different arms reuse identical groups.",
+  "sha256": {
+    "openai__gpt-4.1_0.jsonl": "29364692799316a41e3d8f48769679c982b9c4853807110dc831c548a46e7b6f",
+    "openai__gpt-4.1-mini_0.jsonl": "83bf8dfa6f7368cd34457fe59a0aa1e3979f6e3774e91c1760972950399da283",
+    "qwen__qwen-2.5-72b-instruct_0.jsonl": "1e6b85b51276f8a140aac7144bcf8048af2c5b18577316c28a64f67a70f9e1d5",
+    "openai__gpt-4.1_3.jsonl": "f38c80067ca3a3a0493cff684d07c4e84032e1f99b8b8f35e7ef699ded8a9875",
+    "zh.parquet": "0ef7580cb2c2b9c1747802094bb92ed4af38edd79a69ed1245086b303927c635"
+  },
+  "cases": [
+    {
+      "name": "SWE-IF 4.1 → mini",
+      "total": 1140,
+      "eligible": 1140,
+      "drop": 0,
+      "split": [
+        430,
+        225,
+        485
+      ],
+      "groups": 80,
+      "arms": [
+        {
+          "k": 2,
+          "method": "style",
+          "threshold": 0.64092,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 4,
+            "onsets": 4,
+            "single": 5,
+            "switch": 10,
+            "on_target": 8,
+            "recovery": 1,
+            "extra_switch_only": 6
+          },
+          "steady_per_100": 0.833,
+          "switch_rate": 0.1,
+          "switch_wilson_95": [
+            0.0515,
+            0.1851
+          ],
+          "detection_delay": 2.5
+        },
+        {
+          "k": 2,
+          "method": "length",
+          "threshold": 0.92116,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 4,
+            "onsets": 4,
+            "single": 6,
+            "switch": 12,
+            "on_target": 7,
+            "recovery": 2,
+            "extra_switch_only": 9
+          },
+          "steady_per_100": 0.833,
+          "switch_rate": 0.0875,
+          "switch_wilson_95": [
+            0.043,
+            0.1698
+          ],
+          "detection_delay": 2
+        },
+        {
+          "k": 3,
+          "method": "style",
+          "threshold": 0.64092,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 0,
+            "onsets": 0,
+            "single": 0,
+            "switch": 3,
+            "on_target": 3,
+            "recovery": 0,
+            "extra_switch_only": 3
+          },
+          "steady_per_100": 0.0,
+          "switch_rate": 0.0375,
+          "switch_wilson_95": [
+            0.0128,
+            0.1045
+          ],
+          "detection_delay": 3
+        },
+        {
+          "k": 3,
+          "method": "length",
+          "threshold": 0.92116,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 0,
+            "onsets": 0,
+            "single": 0,
+            "switch": 0,
+            "on_target": 0,
+            "recovery": 0,
+            "extra_switch_only": 0
+          },
+          "steady_per_100": 0.0,
+          "switch_rate": 0.0,
+          "switch_wilson_95": [
+            -0.0,
+            0.0458
+          ],
+          "detection_delay": null
+        }
+      ]
+    },
+    {
+      "name": "SWE-IF mini → 4.1",
+      "total": 1140,
+      "eligible": 1140,
+      "drop": 0,
+      "split": [
+        430,
+        225,
+        485
+      ],
+      "groups": 80,
+      "arms": [
+        {
+          "k": 2,
+          "method": "style",
+          "threshold": 0.65813,
+          "calibration_q": 0.93,
+          "alerts": {
+            "steady": 2,
+            "onsets": 2,
+            "single": 2,
+            "switch": 3,
+            "on_target": 0,
+            "recovery": 1,
+            "extra_switch_only": 1
+          },
+          "steady_per_100": 0.417,
+          "switch_rate": 0.0,
+          "switch_wilson_95": [
+            -0.0,
+            0.0458
+          ],
+          "detection_delay": null
+        },
+        {
+          "k": 2,
+          "method": "length",
+          "threshold": 1.02856,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 3,
+            "onsets": 3,
+            "single": 1,
+            "switch": 1,
+            "on_target": 0,
+            "recovery": 0,
+            "extra_switch_only": 1
+          },
+          "steady_per_100": 0.625,
+          "switch_rate": 0.0,
+          "switch_wilson_95": [
+            -0.0,
+            0.0458
+          ],
+          "detection_delay": null
+        },
+        {
+          "k": 3,
+          "method": "style",
+          "threshold": 0.58852,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 1,
+            "onsets": 1,
+            "single": 1,
+            "switch": 0,
+            "on_target": 0,
+            "recovery": 0,
+            "extra_switch_only": 0
+          },
+          "steady_per_100": 0.208,
+          "switch_rate": 0.0,
+          "switch_wilson_95": [
+            -0.0,
+            0.0458
+          ],
+          "detection_delay": null
+        },
+        {
+          "k": 3,
+          "method": "length",
+          "threshold": 1.02856,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 0,
+            "onsets": 0,
+            "single": 0,
+            "switch": 0,
+            "on_target": 0,
+            "recovery": 0,
+            "extra_switch_only": 0
+          },
+          "steady_per_100": 0.0,
+          "switch_rate": 0.0,
+          "switch_wilson_95": [
+            -0.0,
+            0.0458
+          ],
+          "detection_delay": null
+        }
+      ]
+    },
+    {
+      "name": "SWE-IF 4.1 → Qwen",
+      "total": 1140,
+      "eligible": 1139,
+      "drop": 1,
+      "split": [
+        430,
+        224,
+        485
+      ],
+      "groups": 80,
+      "arms": [
+        {
+          "k": 2,
+          "method": "style",
+          "threshold": 0.64092,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 4,
+            "onsets": 4,
+            "single": 6,
+            "switch": 14,
+            "on_target": 11,
+            "recovery": 1,
+            "extra_switch_only": 11
+          },
+          "steady_per_100": 0.833,
+          "switch_rate": 0.1375,
+          "switch_wilson_95": [
+            0.0785,
+            0.2297
+          ],
+          "detection_delay": 3
+        },
+        {
+          "k": 2,
+          "method": "length",
+          "threshold": 0.92116,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 4,
+            "onsets": 4,
+            "single": 4,
+            "switch": 10,
+            "on_target": 7,
+            "recovery": 1,
+            "extra_switch_only": 9
+          },
+          "steady_per_100": 0.833,
+          "switch_rate": 0.0875,
+          "switch_wilson_95": [
+            0.043,
+            0.1698
+          ],
+          "detection_delay": 3
+        },
+        {
+          "k": 3,
+          "method": "style",
+          "threshold": 0.64092,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 0,
+            "onsets": 0,
+            "single": 1,
+            "switch": 2,
+            "on_target": 0,
+            "recovery": 2,
+            "extra_switch_only": 2
+          },
+          "steady_per_100": 0.0,
+          "switch_rate": 0.0,
+          "switch_wilson_95": [
+            -0.0,
+            0.0458
+          ],
+          "detection_delay": null
+        },
+        {
+          "k": 3,
+          "method": "length",
+          "threshold": 0.92116,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 0,
+            "onsets": 0,
+            "single": 0,
+            "switch": 3,
+            "on_target": 0,
+            "recovery": 2,
+            "extra_switch_only": 3
+          },
+          "steady_per_100": 0.0,
+          "switch_rate": 0.0,
+          "switch_wilson_95": [
+            -0.0,
+            0.0458
+          ],
+          "detection_delay": null
+        }
+      ]
+    },
+    {
+      "name": "SWE-IF 同源改要求",
+      "total": 1140,
+      "eligible": 1140,
+      "drop": 0,
+      "split": [
+        430,
+        225,
+        485
+      ],
+      "groups": 80,
+      "arms": [
+        {
+          "k": 2,
+          "method": "style",
+          "threshold": 0.64092,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 4,
+            "onsets": 4,
+            "single": 6,
+            "switch": 19,
+            "on_target": 17,
+            "recovery": 1,
+            "extra_switch_only": 16
+          },
+          "steady_per_100": 0.833,
+          "switch_rate": 0.2125,
+          "switch_wilson_95": [
+            0.1371,
+            0.3142
+          ],
+          "detection_delay": 2
+        },
+        {
+          "k": 2,
+          "method": "length",
+          "threshold": 0.92116,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 4,
+            "onsets": 4,
+            "single": 7,
+            "switch": 13,
+            "on_target": 6,
+            "recovery": 3,
+            "extra_switch_only": 12
+          },
+          "steady_per_100": 0.833,
+          "switch_rate": 0.075,
+          "switch_wilson_95": [
+            0.0348,
+            0.1541
+          ],
+          "detection_delay": 3.0
+        },
+        {
+          "k": 3,
+          "method": "style",
+          "threshold": 0.64092,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 0,
+            "onsets": 0,
+            "single": 0,
+            "switch": 2,
+            "on_target": 1,
+            "recovery": 1,
+            "extra_switch_only": 2
+          },
+          "steady_per_100": 0.0,
+          "switch_rate": 0.0125,
+          "switch_wilson_95": [
+            0.0022,
+            0.0675
+          ],
+          "detection_delay": 3
+        },
+        {
+          "k": 3,
+          "method": "length",
+          "threshold": 0.92116,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 0,
+            "onsets": 0,
+            "single": 0,
+            "switch": 3,
+            "on_target": 0,
+            "recovery": 1,
+            "extra_switch_only": 3
+          },
+          "steady_per_100": 0.0,
+          "switch_rate": 0.0,
+          "switch_wilson_95": [
+            -0.0,
+            0.0458
+          ],
+          "detection_delay": null
+        }
+      ]
+    },
+    {
+      "name": "UltraFeedback 72B → 1.5B",
+      "total": 2520,
+      "eligible": 1828,
+      "drop": 692,
+      "split": [
+        726,
+        374,
+        728
+      ],
+      "groups": 121,
+      "arms": [
+        {
+          "k": 2,
+          "method": "style",
+          "threshold": 0.58385,
+          "calibration_q": 0.91,
+          "alerts": {
+            "steady": 3,
+            "onsets": 3,
+            "single": 6,
+            "switch": 6,
+            "on_target": 4,
+            "recovery": 0,
+            "extra_switch_only": 5
+          },
+          "steady_per_100": 0.413,
+          "switch_rate": 0.0331,
+          "switch_wilson_95": [
+            0.0129,
+            0.0819
+          ],
+          "detection_delay": 2.5
+        },
+        {
+          "k": 2,
+          "method": "length",
+          "threshold": 1.0,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 8,
+            "onsets": 8,
+            "single": 9,
+            "switch": 16,
+            "on_target": 12,
+            "recovery": 1,
+            "extra_switch_only": 11
+          },
+          "steady_per_100": 1.102,
+          "switch_rate": 0.0992,
+          "switch_wilson_95": [
+            0.0576,
+            0.1654
+          ],
+          "detection_delay": 2.0
+        },
+        {
+          "k": 3,
+          "method": "style",
+          "threshold": 0.56515,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 1,
+            "onsets": 1,
+            "single": 2,
+            "switch": 1,
+            "on_target": 0,
+            "recovery": 0,
+            "extra_switch_only": 1
+          },
+          "steady_per_100": 0.138,
+          "switch_rate": 0.0,
+          "switch_wilson_95": [
+            0.0,
+            0.0308
+          ],
+          "detection_delay": null
+        },
+        {
+          "k": 3,
+          "method": "length",
+          "threshold": 1.0,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 0,
+            "onsets": 0,
+            "single": 0,
+            "switch": 1,
+            "on_target": 1,
+            "recovery": 0,
+            "extra_switch_only": 1
+          },
+          "steady_per_100": 0.0,
+          "switch_rate": 0.0083,
+          "switch_wilson_95": [
+            0.0015,
+            0.0453
+          ],
+          "detection_delay": 3
+        }
+      ]
+    },
+    {
+      "name": "UltraFeedback 1.5B → 72B",
+      "total": 2520,
+      "eligible": 1828,
+      "drop": 692,
+      "split": [
+        726,
+        374,
+        728
+      ],
+      "groups": 121,
+      "arms": [
+        {
+          "k": 2,
+          "method": "style",
+          "threshold": 0.50904,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 4,
+            "onsets": 4,
+            "single": 4,
+            "switch": 3,
+            "on_target": 0,
+            "recovery": 0,
+            "extra_switch_only": 1
+          },
+          "steady_per_100": 0.551,
+          "switch_rate": 0.0,
+          "switch_wilson_95": [
+            0.0,
+            0.0308
+          ],
+          "detection_delay": null
+        },
+        {
+          "k": 2,
+          "method": "length",
+          "threshold": 1.11957,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 12,
+            "onsets": 12,
+            "single": 10,
+            "switch": 7,
+            "on_target": 1,
+            "recovery": 1,
+            "extra_switch_only": 1
+          },
+          "steady_per_100": 1.653,
+          "switch_rate": 0.0083,
+          "switch_wilson_95": [
+            0.0015,
+            0.0453
+          ],
+          "detection_delay": 2
+        },
+        {
+          "k": 3,
+          "method": "style",
+          "threshold": 0.50904,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 2,
+            "onsets": 2,
+            "single": 3,
+            "switch": 2,
+            "on_target": 0,
+            "recovery": 0,
+            "extra_switch_only": 2
+          },
+          "steady_per_100": 0.275,
+          "switch_rate": 0.0,
+          "switch_wilson_95": [
+            0.0,
+            0.0308
+          ],
+          "detection_delay": null
+        },
+        {
+          "k": 3,
+          "method": "length",
+          "threshold": 1.11957,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 2,
+            "onsets": 2,
+            "single": 1,
+            "switch": 1,
+            "on_target": 0,
+            "recovery": 0,
+            "extra_switch_only": 0
+          },
+          "steady_per_100": 0.275,
+          "switch_rate": 0.0,
+          "switch_wilson_95": [
+            0.0,
+            0.0308
+          ],
+          "detection_delay": null
+        }
+      ]
+    },
+    {
+      "name": "UltraFeedback 72B → 4o-mini",
+      "total": 2520,
+      "eligible": 1939,
+      "drop": 581,
+      "split": [
+        769,
+        401,
+        769
+      ],
+      "groups": 128,
+      "arms": [
+        {
+          "k": 2,
+          "method": "style",
+          "threshold": 0.56368,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 7,
+            "onsets": 7,
+            "single": 7,
+            "switch": 8,
+            "on_target": 6,
+            "recovery": 0,
+            "extra_switch_only": 5
+          },
+          "steady_per_100": 0.911,
+          "switch_rate": 0.0469,
+          "switch_wilson_95": [
+            0.0217,
+            0.0985
+          ],
+          "detection_delay": 2.5
+        },
+        {
+          "k": 2,
+          "method": "length",
+          "threshold": 0.97229,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 9,
+            "onsets": 9,
+            "single": 10,
+            "switch": 12,
+            "on_target": 8,
+            "recovery": 1,
+            "extra_switch_only": 7
+          },
+          "steady_per_100": 1.172,
+          "switch_rate": 0.0625,
+          "switch_wilson_95": [
+            0.032,
+            0.1185
+          ],
+          "detection_delay": 2.0
+        },
+        {
+          "k": 3,
+          "method": "style",
+          "threshold": 0.56368,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 1,
+            "onsets": 1,
+            "single": 1,
+            "switch": 0,
+            "on_target": 0,
+            "recovery": 0,
+            "extra_switch_only": 0
+          },
+          "steady_per_100": 0.13,
+          "switch_rate": 0.0,
+          "switch_wilson_95": [
+            0.0,
+            0.0291
+          ],
+          "detection_delay": null
+        },
+        {
+          "k": 3,
+          "method": "length",
+          "threshold": 0.97229,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 0,
+            "onsets": 0,
+            "single": 0,
+            "switch": 2,
+            "on_target": 1,
+            "recovery": 1,
+            "extra_switch_only": 2
+          },
+          "steady_per_100": 0.0,
+          "switch_rate": 0.0078,
+          "switch_wilson_95": [
+            0.0014,
+            0.0429
+          ],
+          "detection_delay": 3
+        }
+      ]
+    },
+    {
+      "name": "UltraFeedback 相同强调方向 72B → 1.5B",
+      "total": 2520,
+      "eligible": 667,
+      "drop": 1853,
+      "split": [
+        267,
+        128,
+        272
+      ],
+      "groups": 45,
+      "arms": [
+        {
+          "k": 2,
+          "method": "style",
+          "threshold": 0.60352,
+          "calibration_q": 0.93,
+          "alerts": {
+            "steady": 0,
+            "onsets": 0,
+            "single": 0,
+            "switch": 0,
+            "on_target": 0,
+            "recovery": 0,
+            "extra_switch_only": 0
+          },
+          "steady_per_100": 0.0,
+          "switch_rate": 0.0,
+          "switch_wilson_95": [
+            0.0,
+            0.0787
+          ],
+          "detection_delay": null
+        },
+        {
+          "k": 2,
+          "method": "length",
+          "threshold": 0.97997,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 1,
+            "onsets": 1,
+            "single": 2,
+            "switch": 7,
+            "on_target": 4,
+            "recovery": 1,
+            "extra_switch_only": 6
+          },
+          "steady_per_100": 0.37,
+          "switch_rate": 0.0889,
+          "switch_wilson_95": [
+            0.0351,
+            0.2073
+          ],
+          "detection_delay": 2.5
+        },
+        {
+          "k": 3,
+          "method": "style",
+          "threshold": 0.55335,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 1,
+            "onsets": 1,
+            "single": 1,
+            "switch": 0,
+            "on_target": 0,
+            "recovery": 0,
+            "extra_switch_only": 0
+          },
+          "steady_per_100": 0.37,
+          "switch_rate": 0.0,
+          "switch_wilson_95": [
+            0.0,
+            0.0787
+          ],
+          "detection_delay": null
+        },
+        {
+          "k": 3,
+          "method": "length",
+          "threshold": 0.97997,
+          "calibration_q": 0.89,
+          "alerts": {
+            "steady": 0,
+            "onsets": 0,
+            "single": 2,
+            "switch": 0,
+            "on_target": 0,
+            "recovery": 0,
+            "extra_switch_only": 0
+          },
+          "steady_per_100": 0.0,
+          "switch_rate": 0.0,
+          "switch_wilson_95": [
+            0.0,
+            0.0787
+          ],
+          "detection_delay": null
+        }
+      ]
+    }
+  ]
+}

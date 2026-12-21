@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>模型监控</title><link rel="icon" href="mark.svg"><link rel="stylesheet" href="screen.css"><script src="ui.js" defer></script></head>
+<body><main>
+<header><span class="mark" data-icon="pulse"></span><h1>模型监控</h1><span id="status" class="state">连接中</span><div class="stretch"></div><button class="icon" id="pause" aria-label="暂停刷新" title="暂停刷新" data-icon="pause"></button><button class="icon" id="info" aria-label="如何判断模型" title="如何判断模型" data-icon="help"></button></header>
+<div id="error" role="status" hidden></div>
+<div class="block">
+<div class="row toolbar"><button id="pick" class="plain"><span data-icon="list"></span>切换对话<span data-icon="down"></span></button><button id="track" aria-pressed="false" class="plain"><span data-icon="target"></span>跟随最近活动</button></div>
+<section id="tree" aria-label="主对话与子代理"></section>
+<section id="detail"></section>
+<section id="timeline"><div class="row"><h2>请求记录</h2><div id="stats"></div><div class="stretch"></div><button class="plain" id="order">最新在前<span data-icon="order"></span></button></div>
+<div id="roundbar" class="row"><button class="icon" id="older" data-icon="left" aria-label="上一轮" title="上一轮"></button><button id="rounds" class="plain"><span id="roundlabel">读取轮次</span><span data-icon="down"></span></button><button class="icon" id="newer" aria-label="下一轮" title="下一轮" data-icon="right"></button><div class="stretch"></div><button class="plain" id="latest">回到最新</button><button class="plain" id="sendLog" title="查看本轮请求发送日志">发送日志<span data-icon="right"></span></button></div>
+<div id="events"></div></section>
+<footer><span id="update"></span><span>本机只读 · 无额外请求</span></footer>
+</div></main>
+<dialog id="drawer"><div class="row"><h2 id="drawTitle"></h2><div class="stretch"></div><button class="icon" id="close" aria-label="关闭" data-icon="close"></button></div><div id="drawBody"></div></dialog>
+</body></html>

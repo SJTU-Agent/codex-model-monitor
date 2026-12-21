@@ -1,0 +1,355 @@
+import unittest,random,itertools,subprocess,sys,json,os,time,traceback,sqlite3,collections,queue
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from fixtures import *
+class T(unittest.TestCase):
+    def setUp(self):self.g=Lab()
+    def tearDown(self):self.g.close()
+    def one(self,events=None,m=A,**kwargs):
+        self.g.turn('main','u',events or [('z',A)],choice=m,**kwargs)
+        return self.g.reader()
+    def test_mixed_triplet_all_arrival_orders(self):
+        r=self.one([('a',A),('b',A),('c',A)])
+        for perm in itertools.permutations('abc'):
+            with self.g.c:self.g.c.execute('delete from frames')
+            for ch in perm:
+                for _ in range(2):self.g.frame(ch,B if ch=='b' else A)
+                z=r.snapshot()
+                self.assertEqual(z['latest']['report'],A if 'c' in perm[:perm.index(ch)+1] else '')
+                self.assertEqual(mini.compact(z)['name'],A)
+            self.assertEqual([x['decision']['kind'] for x in z['requests']],['same','downgrade','same'])
+            self.assertEqual(z['coverage'],dict(total=3,linked=3,conflicts=0))
+    def test_new_request_no_old_report(self):
+        r=self.one([('x',A),('y',A)],state='inProgress',note=B)
+        self.g.frame('x',B)
+        q=r.snapshot()
+        self.assertEqual(q['latest']['status'],'未回报');self.assertEqual(q['latest']['report'],'')
+        self.assertTrue(any('本轮' in s for s in q['notes']))
+        self.assertEqual(mini.compact(q)['name'],A)
+        self.g.frame('y',B);self.assertEqual(r.snapshot()['latest']['kind'],'downgrade')
+        self.g.pre(u='u')
+        z=r.snapshot()
+        self.assertTrue(z['pending']);self.assertEqual(z['latest']['status'],'未回报')
+        self.assertFalse(z['latest']['report'])
+    def test_last_interrupted_attempt(self):
+        r=self.one(state='interrupted');self.g.frame('z',B);self.g.pre(u='u')
+        x=r.snapshot();self.assertEqual(x['latest']['status'],'未完成')
+        self.assertFalse(x['latest']['report'])
+    def test_branches_parallel_late_completed(self):
+        self.g.turn('main','u',[('a',A)],state='inProgress')
+        for t in ('sun','sky'):
+            self.g.thread(t,'检查'+t,'main')
+            self.g.turn(t,t+'1',[(t,A)],root='u',state='inProgress')
+        self.g.frame('a',A);self.g.frame('sun',B)
+        r=self.g.reader()
+        data=r.snapshot(compact=True)
+        self.assertEqual([(n['kind']) for n in data['nodes'][:1]],['same'])
+        badge=mini.compact(data)
+        self.assertEqual(badge['children'],2)
+        self.assertEqual({n['branch']:n['level'] for n in badge['branches']},{'检查sun':'down','检查sky':'unknown'})
+        self.g.finish('sun','sun1');self.g.finish('sky','sky1')
+        self.g.frame('sky',B)
+        q=r.snapshot(compact=True)
+        self.assertEqual(mini.compact(q)['children'],0);self.assertEqual(q['latest']['kind'],'same')
+        child=r.snapshot(r.ref('sky'))
+        self.assertEqual(child['latest']['kind'],'downgrade')
+        self.assertFalse(any(x['active'] for x in child['nodes'][1:]))
+    def test_closed_at_edge(self):
+        self.g.turn('main','u',[('a',A)],state='inProgress')
+        self.g.thread('ch','任务','main');self.g.turn('ch','cn',[('c',A)],root='u',state='inProgress')
+        self.g.s.execute("update thread_spawn_edges set status='closed'");self.g.s.commit()
+        self.assertEqual(len(self.g.reader().snapshot(compact=True)['nodes']),1)
+    def test_user_switch_and_old_branch(self):
+        self.g.turn('main','old',[('a',A)])
+        self.g.thread('sub','旧分支','main')
+        self.g.turn('sub','subu',[('b',A)],root='old')
+        self.g.turn('main','new',[('c',C)],choice=C,delta=10)
+        self.g.frame('c',C);self.g.frame('b',B);self.g.frame('a',A)
+        r=self.g.reader();new=r.snapshot();old=r.snapshot(r.ref('sub'))
+        self.assertEqual(new['latest']['report'],C);self.assertEqual(new['latest']['kind'],'same')
+        self.assertEqual(old['expected'],A);self.assertEqual(old['rootTurn'],1);self.assertEqual(old['latest']['kind'],'downgrade')
+        self.assertEqual(r.snapshot(r.ref('main'),old['rootKey'])['expected'],A)
+    def test_unknown_root_turn_abstains(self):
+        self.g.turn('main','u',[('a',A)])
+        self.g.thread('sub','测试','main');self.g.turn('sub','subu',[('b',A)],root='not-u')
+        self.g.frame('b',B)
+        z=self.g.reader('sub').snapshot()
+        self.assertEqual(z['expected'],'');self.assertNotEqual(z['latest']['kind'],'downgrade')
+    def test_duplicate_name_hidden(self):
+        self.g.turn('main','u');self.g.turn('two','other')
+        a=mini.Active.__new__(mini.Active);a.r=self.g.reader()
+        self.assertIsNone(a.read('演示对话'));self.assertIsNone(a.read('Codex'));self.assertIsNone(a.read('陌生会话'))
+        self.assertEqual(reader.clean('ABCDEF'),'');self.assertEqual(reader.clean('ABC12'),'')
+    def test_other_chat_same_timestamp(self):
+        self.g.turn('main','u',[('a',A)])
+        self.g.thread('two','其他');self.g.turn('two','q',[('b',A)])
+        self.g.frame('b',B)
+        r=self.g.reader()
+        self.assertFalse(r.snapshot()['latest']['report'])
+        self.assertEqual(r.snapshot(r.ref('two'))['latest']['report'],B)
+        self.assertIn('problem',r.snapshot('notfound'))
+        self.assertIn('problem',r.snapshot(r.ref('main'),'unrelated'))
+    def test_dup_cross_branches(self):
+        self.g.turn('main','u',[('dup',A)])
+        self.g.thread('ch','子','main')
+        self.g.turn('ch','b',[('dup',A)],root='u',state='inProgress')
+        self.g.frame('dup',B)
+        q=self.g.reader().snapshot()
+        self.assertEqual([n['kind'] for n in q['nodes']],['conflict','conflict'])
+    def test_task_isolation(self):
+        self.g.turn('main','u',[('x',A)])
+        self.g.turn('main','bg',[('bg',B)],choice=B,trigger='automation_heartbeat_scheduled',delta=11)
+        self.g.frame('bg',B);self.g.frame('x',A)
+        self.g.pre(t='mem',u='mu',m=B,cwd=str(self.g.home/'memories_v2'))
+        r=self.g.reader()
+        q=r.snapshot()
+        self.assertEqual(q['latest']['report'],A);self.assertTrue(q['jobs'])
+        other=r.snapshot(r.ref('main'),r.ref('bg'))
+        self.assertTrue(other['background']);self.assertEqual(other['latest']['status'],'后台任务')
+    def test_request_change_and_lower_role(self):
+        r=self.one([('z',B)])
+        self.assertEqual(r.snapshot()['latest']['kind'],'client')
+        self.g.frame('z',B)
+        self.assertIn('客户端请求已经变化',r.snapshot()['latest']['why'])
+        self.assertEqual(ev.verdict(A,{'report':B,'client':A},CAT)['status'],'降智到 '+B)
+        self.assertEqual(ev.verdict(B,{'report':B,'client':B},CAT)['kind'],'same')
+        self.assertEqual(ev.verdict(A,{'report':C,'client':A},CAT)['kind'],'different')
+        self.assertEqual(ev.verdict(A,{'report':C,'client':A,'rerouted':True},CAT)['kind'],'route')
+        self.assertEqual(ev.verdict(A,{'report':B,'client':A},{})['kind'],'different')
+        self.assertEqual(ev.confirmed_downgrade(None,'测试')['status'],'已降智')
+    def test_same_name_change_exact_only(self):
+        r=self.one([('base',A),('later',A),('missing',A),('refusal',A),('ambiguous',A)])
+        d=dict(type='cache_miss',reason='model_changed')
+        self.g.frame('later',A,prompt_cache_diagnostics=d,prompt_cache_options={'comparison_response_id':'base'})
+        self.g.frame('missing',A,prompt_cache_diagnostics=d,previous_response_id='base')
+        self.g.frame('refusal',A,prompt_cache_diagnostics={'type':'unavailable'})
+        self.g.frame('ambiguous',A,prompt_cache_diagnostics={**d,'comparison_response_id':'other'},prompt_cache_options={'comparison_response_id':'base'})
+        self.assertNotEqual(r.snapshot()['requests'][1]['decision']['kind'],'change')
+        self.g.frame('base',A)
+        self.assertEqual([x['decision']['kind'] for x in r.snapshot()['requests']],['same','change','same','same','same'])
+    def test_baseline_across_turns(self):
+        self.g.turn('main','old',[('first',A)])
+        self.g.turn('main','new',[('later',A)],choice=A,delta=10)
+        d=dict(type='cache_miss',reason='model_changed',comparison_response_id='first')
+        self.g.frame('first',A);self.g.frame('later',A,prompt_cache_diagnostics=d)
+        self.assertEqual(self.g.reader().snapshot()['latest']['kind'],'change')
+        self.g.turn('main','choice',[('new',C)],choice=C,delta=20)
+        self.g.frame('new',C,prompt_cache_diagnostics=d)
+        self.assertNotEqual(self.g.reader().snapshot()['latest']['kind'],'change')
+    def test_crossbranch_baseline_fails(self):
+        self.g.turn('main','u',[('first',A)]);self.g.thread('ch','辅助','main')
+        self.g.turn('ch','cu',[('last',A)],root='u',delta=12)
+        d=dict(type='cache_miss',reason='model_changed',comparison_response_id='first')
+        self.g.frame('first',A);self.g.frame('last',A,prompt_cache_diagnostics=d)
+        self.assertEqual(self.g.reader('ch').snapshot()['latest']['kind'],'same')
+    def test_mismatch_not_downgrade(self):
+        r=self.one()
+        self.g.frame('z',A,input_transformations=[dict(type='reasoning',action='removed',reason='model_mismatch')])
+        self.assertEqual(r.snapshot()['latest']['kind'],'incompatible')
+    def test_engine_signal_is_not_proof(self):
+        r=self.one([('a',A),('b',A),('c',A)])
+        for i in 'abc':
+            self.g.frame(i,A)
+            timing=dict(response_id=i,critical_path=dict(scope='response',coverage='complete' if i!='c' else 'partial',
+                      num_engine_calls=1,engine_ids=['engine-'+i]))
+            self.g.add(obs.parse_line(pack(dict(type=obs.TIMING,timing_metrics=timing))))
+        q=r.snapshot()
+        self.assertEqual([x['decision']['kind'] for x in q['requests']],['same','engine','same'])
+        self.assertNotIn('engine',q['requests'][-1])
+    def engine(self,rid,label):
+        self.g.frame(rid,A)
+        timing=dict(response_id=rid,critical_path=dict(scope='response',coverage='complete',
+                    num_engine_calls=1,engine_ids=[label]))
+        self.g.add(obs.parse_line(pack(dict(type=obs.TIMING,timing_metrics=timing))))
+    def test_engine_comparison_stops_at_a_gap(self):
+        r=self.one([('a',A),('gap',A),('c',A)])
+        self.engine('a','alpha')
+        self.engine('c','beta')
+        rows=r.snapshot()['requests']
+        self.assertEqual(rows[-1]['engine'],'beta')
+        self.assertEqual(rows[-1]['decision']['kind'],'same')
+        self.assertNotIn('engineChange',rows[-1])
+    def test_engine_comparison_stops_at_observer_restart(self):
+        r=self.one([('a',A),('b',A)])
+        self.engine('a','alpha')
+        obs.RUN='next-run'
+        self.engine('b','beta')
+        self.assertEqual(r.snapshot()['latest']['kind'],'same')
+    def test_uncertain_predecessor_does_not_signal_change(self):
+        r=self.one([('first',A),('final',A)])
+        self.g.pre(u='u',kind='background_compaction')
+        self.g.frame('first',A,system_fingerprint='fp_example1')
+        self.g.frame('final',A,system_fingerprint='fp_example2',
+                     output=[dict(type='message',role='assistant',id='msgu',phase='final_answer')],
+                     prompt_cache_diagnostics=dict(type='cache_miss',reason='model_changed',comparison_response_id='first'))
+        rows=r.snapshot()['requests']
+        self.assertEqual(rows[0]['decision']['kind'],'scope')
+        self.assertTrue(rows[1]['finalLinked'])
+        self.assertTrue(rows[1]['changedRaw'])
+        self.assertNotIn('configurationChanged',rows[1])
+        self.assertNotIn('change',rows[1])
+        self.assertEqual(rows[1]['decision']['kind'],'same')
+    def test_cross_turn_compaction_cannot_be_a_reference(self):
+        self.g.turn('main','old',[('first',A)])
+        self.g.turn('main','new',[('later',A)],delta=10)
+        self.g.pre(u='old',kind='foreground_compaction',evname='PostModelRequest',
+                   response_id='first',status='completed')
+        self.g.frame('first',A)
+        self.g.frame('later',A,prompt_cache_diagnostics=dict(type='cache_miss',reason='model_changed',
+                     comparison_response_id='first'))
+        r=self.g.reader()
+        self.assertEqual(r.snapshot()['latest']['kind'],'same')
+        self.assertNotIn('change',r.snapshot()['requests'][0])
+    def test_unpaired_prior_compaction_disables_cross_turn_confirmation(self):
+        self.g.turn('main','old',[('first',A)])
+        self.g.turn('main','new',[('later',A)],delta=10)
+        self.g.frame('first',A)
+        self.g.frame('later',A,prompt_cache_diagnostics=dict(type='cache_miss',reason='model_changed',
+                     comparison_response_id='first'))
+        r=self.g.reader()
+        self.assertEqual(r.snapshot()['latest']['kind'],'change')
+        self.g.pre(u='old',kind='background_compaction')
+        self.assertEqual(r.snapshot()['latest']['kind'],'same')
+    def test_creation_conflict_with_same_name(self):
+        r=self.one()
+        self.g.frame('z',B,phase='response.created',status='in_progress')
+        self.g.frame('z',A)
+        self.assertEqual(r.snapshot()['latest']['kind'],'conflict')
+    def test_mixed_headers_and_duplicate_ids(self):
+        r=self.one([('h',A),('d',C),('d',A),('cl',A),('no',A),('w',A),('fail',A)])
+        self.g.frame('h',B,headers={'X-OpenAI-Model':A})
+        self.g.frame('d',B);self.g.frame('cl','',headers={'OPENAI-model':[B]})
+        self.g.frame('no','',metadata={'model':B,'fallback':B})
+        self.g.frame('w',B,generate=False);self.g.frame('fail',B,phase='response.failed',status='failed')
+        z=r.snapshot();self.assertEqual(z['coverage'],dict(total=4,linked=1,conflicts=2))
+        self.assertEqual([x['decision']['kind'] for x in z['requests'][:4]],['conflict','conflict','downgrade','unknown'])
+        self.assertEqual(z['latest']['status'],'未完成');self.assertFalse(z['latest']['report'])
+    def test_incomplete_wrong_enum_and_unpaired(self):
+        r=self.one()
+        self.g.frame('z',B,status='in_progress');self.g.frame('junk',B)
+        self.g.frame('',B);self.g.frame('z',B,top={'response_id':'not-z'})
+        self.assertFalse(r.snapshot()['latest']['report'])
+        self.assertIsNone(obs.parse_line(pack({'type':'response.output_text.delta','delta':'response.completed'})))
+    def test_duplicate_run_id_conflict(self):
+        r=self.one()
+        self.g.frame('z',B);obs.RUN='new-run';self.g.frame('z',B)
+        self.assertEqual(r.snapshot()['latest']['kind'],'conflict')
+    def test_compaction_and_attempts(self):
+        r=self.one([('normal',A),('compact',B)])
+        self.g.pre(u='u',n=1)
+        self.g.pre(u='u',n=1,evname='PostModelRequest',status='failed')
+        self.g.pre(u='u',n=2)
+        self.g.pre(u='u',n=2,evname='PostModelRequest',status='completed',response_id='normal')
+        self.g.pre(u='u',n=1,evname='PostModelRequest',kind='foreground_compaction',request_id='cc',status='completed',response_id='compact',m=B)
+        self.g.frame('normal',A);self.g.frame('compact',B)
+        c=guard.connect()
+        with c:c.execute('update turns set moment=?',(self.g.at-.3,))
+        c.close()
+        q=r.snapshot()
+        self.assertEqual(q['coverage']['total'],1)
+        self.assertEqual(q['requests'][0]['attempt'],2)
+        self.assertTrue(q['requests'][1]['compaction']);self.assertEqual(q['latest']['report'],A)
+        self.assertEqual(len(q['attempts']),3)
+    def test_pre_and_post_not_proof(self):
+        self.g.pre(u='u');self.g.pre(u='u',evname='PostModelRequest',status='completed',response_id='z')
+        r=self.one()
+        self.assertFalse(r.snapshot()['latest']['report'])
+    def test_hooks_reversed_and_no_secret(self):
+        needle='private-'+secrets.token_hex(12)
+        self.g.pre(u='x',evname='PostModelRequest',status='completed',response_id=needle,request_id=needle,error=needle)
+        self.g.pre(u='x',request_id=needle)
+        c=guard.connect()
+        z=c.execute('select began,ended,status,receipt,conflict from attempts_v2').fetchone();c.close()
+        self.assertEqual(z[2:],[('completed',obs.token(needle),0)][0])
+        self.assertTrue(z[0] and z[1])
+        self.g.frame(needle,B,headers={'Authorization':needle},instructions=needle,output=[{'type':'message','role':'assistant','content':needle}])
+        self.assertFalse(scan(self.g.base,needle.encode()))
+    def test_hook_safe_exit_under_lock(self):
+        script=self.g.base/'guard.py';shutil.copyfile(ROOT/'runtime/guard.py',script)
+        c=guard.connect();c.execute('begin immediate')
+        v=dict(hook_event_name='PreModelRequest',thread_id='t',turn_id='u',model=A)
+        try:
+            for d in [json.dumps(v).encode(),b'{',b'',b'["x"]',b'x'*290000]:
+                p=subprocess.run([sys.executable,'-ISB',str(script)],capture_output=True,input=d,timeout=.8)
+                self.assertEqual((p.returncode,p.stdout,p.stderr),(0,b'',b''))
+        finally:c.rollback();c.close()
+    def test_queue_full(self):
+        old=obs.queue_in;obs.queue_in=queue.Queue(maxsize=1)
+        try:
+            n=obs.dropped;obs.accept(raw_event('a'));obs.accept(raw_event('b'))
+            self.assertEqual(obs.dropped,n+1)
+        finally:obs.queue_in=old
+    def test_missing_listener_and_logs(self):
+        self.g.turn('main','u',[('z',A)])
+        self.g.l.close();(self.g.home/'logs_2.sqlite').unlink()
+        self.g.store.chmod(0o644)
+        r=self.g.reader();q=r.snapshot()
+        self.assertFalse(q['channel']['online']);self.assertEqual(q['latest']['status'],'未回报')
+        self.assertFalse(q['unavailable'])
+    def test_title_and_parent_switch(self):
+        self.g.thread('main','专用任务');self.g.turn('main','u',[('z',A)])
+        self.g.thread('other','其他任务');self.g.turn('other','v',[('b',C)],choice=C)
+        a=mini.Active.__new__(mini.Active);a.r=self.g.reader()
+        self.g.frame('z',B)
+        self.assertEqual(a.read('专用任务')['name'],B)
+        self.assertEqual(a.read('其他任务')['name'],C)
+        self.assertEqual(a.read('其他任务')['status'],'未回报')
+    def test_behavior_abstains_and_resets(self):
+        group='g';x=(group,(3.,));normal=(group,(0.,))
+        p=dict(approved=False,groups={group:dict(columns=[(0,0.,1.)],k=2,threshold=1.,validated=True)})
+        for seq,state in [([x,None],'insufficient'),([x,normal],'reference'),([x],'single'),([x,x],'shadow'),([x,('x',(2.,)),x],'single'),([x,None,x],'single')]:
+            self.assertEqual(behavior.assess(p,seq)['state'],state)
+        p['approved']=True
+        self.assertEqual(behavior.assess(p,[x,x])['state'],'warning')
+        self.assertEqual(behavior.alert_runs([True,True,True,False,True,True],2),[1,5])
+        self.assertIsNone(behavior.features('short'))
+        self.assertIsNone(behavior.features('> quote\n'*200))
+    def test_stale_text_never_overrides_new_request(self):
+        row=dict(client=A,report=B,decision=ev.verdict(A,dict(client=A,report=B),CAT))
+        pred={'state':'warning','why':'synthetic'}
+        self.assertEqual(reader.latest_view([row],True,A,A,CAT,False,pred)['status'],'未回报')
+        self.assertEqual(reader.latest_view([row],False,A,A,CAT,False,pred)['kind'],'downgrade')
+    def test_verified_final_only(self):
+        r=self.one([('first',A),('last',A)])
+        self.g.frame('last',A,output=[dict(type='message',role='assistant',id='msgu',phase='final_answer',content=['IGNORE-123'])])
+        self.g.frame('first',A,output=[dict(type='message',role='assistant',id='msgu',phase='commentary')])
+        d=r.snapshot()
+        self.assertEqual(d['finalRow'],2)
+        self.assertTrue(d['requests'][1]['finalLinked']);self.assertFalse(d['requests'][0].get('finalLinked'))
+        self.assertNotIn(obs.ref(obs.KEY,'message','msgu'),json.dumps(d));self.assertFalse(scan(self.g.base,b'IGNORE-123'))
+    def test_duplicate_final_and_no_implicit_mapping(self):
+        r=self.one([('first',A),('last',A)])
+        for rid in ('first','last'):self.g.frame(rid,A,output=[dict(type='message',role='assistant',id='msgu')])
+        d=r.snapshot();self.assertIsNone(d['finalRow'])
+        self.assertFalse(any(x.get('finalLinked') for x in d['requests']))
+    def test_unmatched_compaction_no_downgrade(self):
+        r=self.one()
+        self.g.pre(u='u',kind='foreground_compaction',m=B)
+        self.g.frame('z',B)
+        q=r.snapshot()
+        self.assertEqual(q['latest']['kind'],'scope')
+        self.assertEqual(q['coverage']['total'],0)
+        self.assertFalse(q['latest']['report'])
+    def test_configuration_marker_is_weak(self):
+        r=self.one([('first',A),('last',A)])
+        self.g.frame('first',A,system_fingerprint='fp_alpha123')
+        self.g.frame('last',A,system_fingerprint='fp_beta456')
+        d=r.snapshot()
+        self.assertEqual(d['latest']['kind'],'configuration')
+        self.assertNotIn('fp_beta456',json.dumps(d));self.assertFalse(scan(self.g.base,b'fp_beta456'))
+        self.assertFalse(d['requests'][1].get('change'))
+    def test_coverage_by_run(self):
+        from diagnosis import summary
+        with self.g.c:self.g.c.execute("update health set start=?",(self.g.at-15,))
+        self.g.turn('main','u',[('a',A),('b',A)])
+        self.g.thread('c','试验','main');self.g.turn('c','child',[('k',A)],root='u')
+        self.g.frame('a',A);self.g.frame('k',B)
+        report=summary(self.g.home);roles=report['roles']
+        self.assertEqual((roles['main']['total'],roles['main']['linked'],roles['main']['missing']),(2,1,1))
+        self.assertEqual((roles['child']['linked'],roles['child']['lower']),(1,1))
+        with self.g.c:self.g.c.execute("update health set pulse=0")
+        self.assertEqual(summary(self.g.home),{'online':False})
+    def test_compact_display_no_suggestion(self):
+        val=ev.verdict(A,{'client':A,'offer':B},CAT)
+        self.assertEqual(val['status'],'未回报')
+if __name__=='__main__':unittest.main()

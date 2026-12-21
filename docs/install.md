@@ -1,0 +1,124 @@
+# 安装、权限和回退
+
+[返回首页](../README.md) · [判定依据](evidence.md) · [公开数据实验](../research/README.md)
+
+## 先检查适配范围
+
+如果你只想看面板，运行 `make demo`，用浏览器打开 `build/demo.html`。下面的安装步骤仅用于接入 Mac 上已有的 Codex 对话。
+
+| 检查项 | 本版要求 |
+| --- | --- |
+| 系统 | Apple Silicon macOS，已安装 Xcode Command Line Tools |
+| Python | Homebrew Python 3.11+，存在 `/opt/homebrew/bin/python3` |
+| 桌面应用 | `/Applications/ChatGPT.app`，标识 `com.openai.codex`，构建号 `46709` |
+| 本地数据 | 使用默认的 `~/.codex` 目录，已产生本地对话记录 |
+| 目录 | `~/.codex/model-guard` 尚不存在。安装器不会合并或覆盖旧版本 |
+
+```sh
+xcode-select -p
+/opt/homebrew/bin/python3 --version
+plutil -extract CFBundleIdentifier raw /Applications/ChatGPT.app/Contents/Info.plist
+plutil -extract CFBundleVersion raw /Applications/ChatGPT.app/Contents/Info.plist
+```
+
+这个构建号是兼容性检查。新版应用可能更改数据库、参数、子进程结构或诊断事件。请先验证再适配新版本。不要为了安装监控而降级客户端。
+
+## 第一步，安装本地面板
+
+在仓库目录以自己的普通用户身份执行。建议先检查 [安装脚本](../tools/manage.py) 和 [启动适配器](../auto/entry.m)。
+
+```sh
+make test
+make install
+make start
+make status
+```
+
+- `make install` 在新目录编译并本地签名三个原生小程序，为响应配对和面板授权各生成一个随机密钥。不会自动启动客户端、编辑 `config.toml`、增加系统登录项或申请管理权限。
+- `make start` 将本机回环监听器加载到当前图形登录会话，启动快捷键助手，并尝试显示输入框旁的小标签。面板服务由本机请求唤醒，空闲后自行退出。
+- 当 Codex 在前台时按 **Option + M**。如果没有唯一的对话匹配结果，面板会让你选择。快捷键仅在目标应用位于前台时注册。切换到其他对话后再次按键即可重新定位。
+- 输入框旁的小标签是可穿透点击的原生窗口。它依靠 macOS 辅助功能识别窗口标题和输入框的位置。未授权时，可在「系统设置 → 隐私与安全性 → 辅助功能」检查 `compact/ComposerBadge` 和 `hotkey/MonitorKey`。只向自己检查、编译的程序授权。权限不足时可以使用对话选择列表。
+- 如果助手显示 `no-host`，等桌面应用正常运行后再执行 `make start`。`background` 表示应用不在前台。`pointer` 表示鼠标靠近时标签暂时隐藏。`no-unique-match` 表示无法唯一匹配标题。
+
+本机功能依赖历史数据库。云端对话、临时会话、尚未产生历史的空白对话、已归档的会话和其他机器的运行记录都可能不可见。
+
+<a id="hooks"></a>
+## 第二步，可选的发送与重试记录
+
+不安装钩子时，面板仍能读取本机已有的轮次和计量记录。要区分发送尝试、重试和子代理启动，可在看过 [guard.py](../runtime/guard.py) 后使用下列事件。
+
+以下片段适用于用户层采用 TOML 且没有这些重复定义的情况。先检查现有的 `~/.codex/hooks.json`、`~/.codex/config.toml` 与项目钩子。保留自己的设置，只合并缺少的项。
+
+```toml
+[[hooks.PreModelRequest]]
+[[hooks.PreModelRequest.hooks]]
+type = "command"
+command = '/opt/homebrew/bin/python3 -I -S -B "$HOME/.codex/model-guard/guard.py"'
+timeout = 5
+
+[[hooks.SubagentStart]]
+[[hooks.SubagentStart.hooks]]
+type = "command"
+command = '/opt/homebrew/bin/python3 -I -S -B "$HOME/.codex/model-guard/guard.py"'
+timeout = 5
+```
+
+按 [Codex 钩子说明](https://learn.chatgpt.com/docs/hooks) 在 CLI 里使用 `/hooks` 检查并信任你已审阅的定义。避免在多个位置重复注册。钩子进程有启动开销，不执行模型请求，也不向对话输出任何指令。它记录的型号属于客户端。代码能处理可选的 `PostModelRequest`，示例没有启用它，部分失败尝试可能无法和响应配对。
+
+<a id="diagnostics"></a>
+## 第三步，可选的服务端响应诊断
+
+启用前先了解影响范围。程序为当前 macOS 图形登录会话设置 `CODEX_CLI_PATH`。同一用户随后打开的其他程序也可能继承这个变量。已有不同的路径覆盖时会拒绝启用。适配器会检查调用程序、构建、工作目录和参数，普通调用转交给应用自带的 CLI。
+
+```sh
+make enable
+make status
+```
+
+等合适的时候用 **⌘Q** 完全退出应用，从原来的图标重新打开。无需重启电脑，也不用专用启动器。只关闭窗口不能让旧进程继承设置。重新登录 macOS 后，再运行 `make start`，按需要执行 `make enable`。
+
+增强模式通过原有命令行进程的诊断输出观察 WebSocket / SSE 事件。保持原来的模型设置、服务地址和对话通道。它不安装证书，也不代理流量。诊断输出改为本机管道，拥塞时允许漏记，原有的部分错误日志可能不再出现。预检失败时尽量回到正常启动路径。
+
+**如何验收**
+
+1. 在原来的对话中按 **⌥M**，点诊断状态。「原图标已设置」只说明启动环境已登记。
+2. 「等首个事件」代表采集器已有心跳。等下一次正常使用产生响应，无需专门发测试题。
+3. 看到「WebSocket 已收到事件」或「SSE 已收到事件」后，检查这一轮的配对数。即使面板显示「实时」，它也可能只在刷新本机历史。
+4. 展开一条已配对记录，检查回报来源。事件不含声明、前后冲突、任务用途不明时保留未知。已经结束的连接无法补抓。
+
+> 代码与合成流经过测试。构建版本、账号和客户端诊断策略会影响实际可见字段。这里没有宣称任何线上配对率。
+
+## 附加入口
+
+习惯在对话中使用技能时，可将 [skills/model-monitor](../skills/model-monitor) 复制到个人技能目录的同名子目录。保留原有版本，确认环境支持 `open_in_codex` 后再使用。技能路径使用独立的本机授权入口。平时用快捷键即可。
+
+<a id="privacy"></a>
+## 隐私、停用和迁移
+
+| 位置 | 作用 |
+| --- | --- |
+| `~/.codex/state_5.sqlite`、`thread_history_1.sqlite`、`logs_2.sqlite`、`sessions/` | 读取已有的会话归属、计量、日志和本地最终回答 |
+| `~/.codex/.codex-global-state.sqlite`、`models_cache.json` | 快捷键核对窗口和本地会话的绑定，按型号目录中的明确角色说明比较档位 |
+| `~/.codex/model-guard/monitor.sqlite` | 客户端事件、型号、时间和本机代号 |
+| `~/.codex/model-guard/reports-v2.sqlite` | 可选响应诊断的有限字段与采集器状态 |
+| `join.key`、`inside/private.json`、`hotkey/claims/` | 本机配对和访问凭据。不要上传、截图、复制到其他设备或贴到 Issue |
+
+本地核对工具调用时只保留条目编号的本机代号，不将工具参数或结果写入监控库。新监控记录约保留三天，清理依赖新轮次或正在运行的采集器。原始诊断事件可能在内存中包含正文。行为特征在本机提取。工具不会把对话发给判题模型。原应用的历史、系统日志、浏览器存储和用户备份有独立的保留策略。快捷入口只允许使用一次，约一分钟失效，换取的只读面板会话最长 12 小时。
+
+- `make disable` 撤销本次登录会话的原图标接入。已运行的诊断进程会持续到原应用正常退出。
+- `make stop` 同时停用接入、快捷键、标签和本机面板服务。若手工注册了钩子，请单独移除本项目的定义。
+- 要迁移或卸载，先执行 `make stop`，移除自己添加的钩子和可选技能，等应用完全退出后执行 `make archive`。它只归档由此安装器创建的目录，保留带时间标记的私有备份。确认新版本可用且不再需要历史记录后再自行清理备份。
+- 对于此前独立安装的版本，管理脚本会拒绝接管。请按该安装版本的原有说明停用，避免留下指向缺失脚本的钩子。
+
+<a id="verify"></a>
+## 开发核验
+
+```sh
+make test
+make build
+make test-ui
+```
+
+`make test` 使用临时数据库和模拟事件。构建需要 macOS 的 Swift、Clang 与 codesign，产物放在 `build/`，不触发安装。面板集成测试需要 Node.js、能用 `require('playwright')` 解析的 Playwright 和安装在 `/Applications` 的 Google Chrome。测试使用独立的无头浏览器，只访问模拟页面或临时本机服务。
+
+离线测试验证事件解析、配对、状态归属、界面与授权逻辑。它们不会登录真实账号，不会打开新的 Codex 桌面端，也不验证真实线上模型的身份。

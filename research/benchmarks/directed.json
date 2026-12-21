@@ -1,0 +1,1334 @@
+{
+  "method": "directional contrast, assumed known endpoints. Independent Chinese task reserve. SWE-IF reuses the first split as a stress test. No local models trained.",
+  "trials": [
+    {
+      "title": "ZH 72B to 1.5B",
+      "total": 6954,
+      "split": [
+        2014,
+        951,
+        1984
+      ],
+      "arms": [
+        {
+          "control": "known",
+          "method": "length",
+          "k": 2,
+          "questions": 1984,
+          "groups": 330,
+          "counts": {
+            "steady": 14,
+            "single": 18,
+            "onsets": 14,
+            "switch": 23,
+            "miss": 307,
+            "recovery": 2
+          },
+          "per_100": 0.707,
+          "detection": 0.0697,
+          "delay_median": 2,
+          "auc": 0.6766,
+          "ci": [
+            0.0469,
+            0.1024
+          ],
+          "q": 0.91
+        },
+        {
+          "control": "known",
+          "method": "length",
+          "k": 3,
+          "questions": 1984,
+          "groups": 330,
+          "counts": {
+            "steady": 2,
+            "single": 4,
+            "onsets": 2,
+            "switch": 0,
+            "miss": 330,
+            "recovery": 0
+          },
+          "per_100": 0.101,
+          "detection": 0.0,
+          "delay_median": null,
+          "auc": 0.6766,
+          "ci": [
+            0.0,
+            0.0115
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "aligned principle",
+          "method": "length",
+          "k": 2,
+          "questions": 787,
+          "groups": 131,
+          "counts": {
+            "steady": 1,
+            "single": 2,
+            "onsets": 1,
+            "switch": 3,
+            "miss": 128,
+            "recovery": 1
+          },
+          "per_100": 0.127,
+          "detection": 0.0229,
+          "delay_median": 3,
+          "auc": 0.6785,
+          "ci": [
+            0.0078,
+            0.0652
+          ],
+          "q": 0.91
+        },
+        {
+          "control": "aligned principle",
+          "method": "length",
+          "k": 3,
+          "questions": 787,
+          "groups": 131,
+          "counts": {
+            "steady": 0,
+            "single": 0,
+            "onsets": 0,
+            "switch": 1,
+            "miss": 130,
+            "recovery": 0
+          },
+          "per_100": 0.0,
+          "detection": 0.0076,
+          "delay_median": 3,
+          "auc": 0.6785,
+          "ci": [
+            0.0013,
+            0.042
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "out of set",
+          "method": "length",
+          "k": 2,
+          "questions": 632,
+          "groups": 105,
+          "counts": {
+            "steady": 3,
+            "single": 4,
+            "onsets": 3,
+            "switch": 0,
+            "miss": 105,
+            "recovery": 0
+          },
+          "per_100": 0.476,
+          "detection": 0.0,
+          "delay_median": null,
+          "auc": 0.3994,
+          "ci": [
+            0.0,
+            0.0353
+          ],
+          "q": 0.91
+        },
+        {
+          "control": "out of set",
+          "method": "length",
+          "k": 3,
+          "questions": 632,
+          "groups": 105,
+          "counts": {
+            "steady": 1,
+            "single": 1,
+            "onsets": 1,
+            "switch": 0,
+            "miss": 105,
+            "recovery": 1
+          },
+          "per_100": 0.159,
+          "detection": 0.0,
+          "delay_median": null,
+          "auc": 0.3994,
+          "ci": [
+            0.0,
+            0.0353
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "known",
+          "method": "style",
+          "k": 2,
+          "questions": 1984,
+          "groups": 330,
+          "counts": {
+            "steady": 13,
+            "single": 24,
+            "onsets": 14,
+            "switch": 72,
+            "miss": 258,
+            "recovery": 7
+          },
+          "per_100": 0.707,
+          "detection": 0.2182,
+          "delay_median": 3.0,
+          "auc": 0.7458,
+          "ci": [
+            0.177,
+            0.2658
+          ],
+          "q": 0.91
+        },
+        {
+          "control": "known",
+          "method": "style",
+          "k": 3,
+          "questions": 1984,
+          "groups": 330,
+          "counts": {
+            "steady": 0,
+            "single": 4,
+            "onsets": 0,
+            "switch": 29,
+            "miss": 301,
+            "recovery": 3
+          },
+          "per_100": 0.0,
+          "detection": 0.0879,
+          "delay_median": 3,
+          "auc": 0.7458,
+          "ci": [
+            0.0619,
+            0.1234
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "aligned principle",
+          "method": "style",
+          "k": 2,
+          "questions": 787,
+          "groups": 131,
+          "counts": {
+            "steady": 2,
+            "single": 12,
+            "onsets": 2,
+            "switch": 37,
+            "miss": 94,
+            "recovery": 1
+          },
+          "per_100": 0.254,
+          "detection": 0.2824,
+          "delay_median": 2,
+          "auc": 0.7468,
+          "ci": [
+            0.2124,
+            0.3649
+          ],
+          "q": 0.91
+        },
+        {
+          "control": "aligned principle",
+          "method": "style",
+          "k": 3,
+          "questions": 787,
+          "groups": 131,
+          "counts": {
+            "steady": 1,
+            "single": 2,
+            "onsets": 1,
+            "switch": 13,
+            "miss": 118,
+            "recovery": 0
+          },
+          "per_100": 0.127,
+          "detection": 0.0992,
+          "delay_median": 3,
+          "auc": 0.7468,
+          "ci": [
+            0.0589,
+            0.1624
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "out of set",
+          "method": "style",
+          "k": 2,
+          "questions": 632,
+          "groups": 105,
+          "counts": {
+            "steady": 1,
+            "single": 3,
+            "onsets": 1,
+            "switch": 0,
+            "miss": 105,
+            "recovery": 0
+          },
+          "per_100": 0.159,
+          "detection": 0.0,
+          "delay_median": null,
+          "auc": 0.3533,
+          "ci": [
+            0.0,
+            0.0353
+          ],
+          "q": 0.91
+        },
+        {
+          "control": "out of set",
+          "method": "style",
+          "k": 3,
+          "questions": 632,
+          "groups": 105,
+          "counts": {
+            "steady": 0,
+            "single": 0,
+            "onsets": 0,
+            "switch": 0,
+            "miss": 105,
+            "recovery": 0
+          },
+          "per_100": 0.0,
+          "detection": 0.0,
+          "delay_median": null,
+          "auc": 0.3533,
+          "ci": [
+            0.0,
+            0.0353
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "known",
+          "method": "combined",
+          "k": 2,
+          "questions": 1984,
+          "groups": 330,
+          "counts": {
+            "steady": 20,
+            "single": 31,
+            "onsets": 21,
+            "switch": 82,
+            "miss": 248,
+            "recovery": 8
+          },
+          "per_100": 1.061,
+          "detection": 0.2485,
+          "delay_median": 2.0,
+          "auc": 0.7456,
+          "ci": [
+            0.2049,
+            0.2978
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "known",
+          "method": "combined",
+          "k": 3,
+          "questions": 1984,
+          "groups": 330,
+          "counts": {
+            "steady": 0,
+            "single": 4,
+            "onsets": 0,
+            "switch": 21,
+            "miss": 309,
+            "recovery": 3
+          },
+          "per_100": 0.0,
+          "detection": 0.0636,
+          "delay_median": 3,
+          "auc": 0.7456,
+          "ci": [
+            0.042,
+            0.0953
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "aligned principle",
+          "method": "combined",
+          "k": 2,
+          "questions": 787,
+          "groups": 131,
+          "counts": {
+            "steady": 1,
+            "single": 11,
+            "onsets": 1,
+            "switch": 36,
+            "miss": 95,
+            "recovery": 0
+          },
+          "per_100": 0.127,
+          "detection": 0.2748,
+          "delay_median": 2.0,
+          "auc": 0.7466,
+          "ci": [
+            0.2056,
+            0.3568
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "aligned principle",
+          "method": "combined",
+          "k": 3,
+          "questions": 787,
+          "groups": 131,
+          "counts": {
+            "steady": 0,
+            "single": 0,
+            "onsets": 0,
+            "switch": 10,
+            "miss": 121,
+            "recovery": 0
+          },
+          "per_100": 0.0,
+          "detection": 0.0763,
+          "delay_median": 3.0,
+          "auc": 0.7466,
+          "ci": [
+            0.042,
+            0.1348
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "out of set",
+          "method": "combined",
+          "k": 2,
+          "questions": 632,
+          "groups": 105,
+          "counts": {
+            "steady": 2,
+            "single": 3,
+            "onsets": 2,
+            "switch": 0,
+            "miss": 105,
+            "recovery": 0
+          },
+          "per_100": 0.317,
+          "detection": 0.0,
+          "delay_median": null,
+          "auc": 0.3541,
+          "ci": [
+            0.0,
+            0.0353
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "out of set",
+          "method": "combined",
+          "k": 3,
+          "questions": 632,
+          "groups": 105,
+          "counts": {
+            "steady": 0,
+            "single": 0,
+            "onsets": 0,
+            "switch": 0,
+            "miss": 105,
+            "recovery": 0
+          },
+          "per_100": 0.0,
+          "detection": 0.0,
+          "delay_median": null,
+          "auc": 0.3541,
+          "ci": [
+            0.0,
+            0.0353
+          ],
+          "q": 0.89
+        }
+      ]
+    },
+    {
+      "title": "ZH 1.5B to 72B",
+      "total": 6954,
+      "split": [
+        2014,
+        951,
+        1984
+      ],
+      "arms": [
+        {
+          "control": "known",
+          "method": "length",
+          "k": 2,
+          "questions": 1984,
+          "groups": 330,
+          "counts": {
+            "steady": 14,
+            "single": 19,
+            "onsets": 15,
+            "switch": 33,
+            "miss": 297,
+            "recovery": 5
+          },
+          "per_100": 0.758,
+          "detection": 0.1,
+          "delay_median": 2,
+          "auc": 0.6766,
+          "ci": [
+            0.0721,
+            0.1371
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "known",
+          "method": "length",
+          "k": 3,
+          "questions": 1984,
+          "groups": 330,
+          "counts": {
+            "steady": 1,
+            "single": 2,
+            "onsets": 1,
+            "switch": 6,
+            "miss": 324,
+            "recovery": 0
+          },
+          "per_100": 0.051,
+          "detection": 0.0182,
+          "delay_median": 3.0,
+          "auc": 0.6766,
+          "ci": [
+            0.0084,
+            0.0391
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "aligned principle",
+          "method": "length",
+          "k": 2,
+          "questions": 787,
+          "groups": 131,
+          "counts": {
+            "steady": 6,
+            "single": 10,
+            "onsets": 6,
+            "switch": 16,
+            "miss": 115,
+            "recovery": 3
+          },
+          "per_100": 0.763,
+          "detection": 0.1221,
+          "delay_median": 2.0,
+          "auc": 0.6785,
+          "ci": [
+            0.0766,
+            0.1892
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "aligned principle",
+          "method": "length",
+          "k": 3,
+          "questions": 787,
+          "groups": 131,
+          "counts": {
+            "steady": 1,
+            "single": 1,
+            "onsets": 1,
+            "switch": 4,
+            "miss": 127,
+            "recovery": 0
+          },
+          "per_100": 0.127,
+          "detection": 0.0305,
+          "delay_median": 3.0,
+          "auc": 0.6785,
+          "ci": [
+            0.0119,
+            0.0759
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "out of set",
+          "method": "length",
+          "k": 2,
+          "questions": 632,
+          "groups": 105,
+          "counts": {
+            "steady": 3,
+            "single": 7,
+            "onsets": 3,
+            "switch": 32,
+            "miss": 73,
+            "recovery": 5
+          },
+          "per_100": 0.476,
+          "detection": 0.3048,
+          "delay_median": 2.0,
+          "auc": 0.7394,
+          "ci": [
+            0.2249,
+            0.3984
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "out of set",
+          "method": "length",
+          "k": 3,
+          "questions": 632,
+          "groups": 105,
+          "counts": {
+            "steady": 1,
+            "single": 1,
+            "onsets": 1,
+            "switch": 14,
+            "miss": 91,
+            "recovery": 3
+          },
+          "per_100": 0.159,
+          "detection": 0.1333,
+          "delay_median": 3.0,
+          "auc": 0.7394,
+          "ci": [
+            0.0811,
+            0.2114
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "known",
+          "method": "style",
+          "k": 2,
+          "questions": 1984,
+          "groups": 330,
+          "counts": {
+            "steady": 11,
+            "single": 22,
+            "onsets": 11,
+            "switch": 37,
+            "miss": 293,
+            "recovery": 12
+          },
+          "per_100": 0.556,
+          "detection": 0.1121,
+          "delay_median": 2,
+          "auc": 0.7462,
+          "ci": [
+            0.0824,
+            0.1507
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "known",
+          "method": "style",
+          "k": 3,
+          "questions": 1984,
+          "groups": 330,
+          "counts": {
+            "steady": 1,
+            "single": 2,
+            "onsets": 1,
+            "switch": 6,
+            "miss": 324,
+            "recovery": 2
+          },
+          "per_100": 0.051,
+          "detection": 0.0182,
+          "delay_median": 3.0,
+          "auc": 0.7462,
+          "ci": [
+            0.0084,
+            0.0391
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "aligned principle",
+          "method": "style",
+          "k": 2,
+          "questions": 787,
+          "groups": 131,
+          "counts": {
+            "steady": 5,
+            "single": 8,
+            "onsets": 5,
+            "switch": 18,
+            "miss": 113,
+            "recovery": 1
+          },
+          "per_100": 0.636,
+          "detection": 0.1374,
+          "delay_median": 2.0,
+          "auc": 0.7472,
+          "ci": [
+            0.0887,
+            0.2068
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "aligned principle",
+          "method": "style",
+          "k": 3,
+          "questions": 787,
+          "groups": 131,
+          "counts": {
+            "steady": 0,
+            "single": 1,
+            "onsets": 0,
+            "switch": 3,
+            "miss": 128,
+            "recovery": 0
+          },
+          "per_100": 0.0,
+          "detection": 0.0229,
+          "delay_median": 3,
+          "auc": 0.7472,
+          "ci": [
+            0.0078,
+            0.0652
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "out of set",
+          "method": "style",
+          "k": 2,
+          "questions": 632,
+          "groups": 105,
+          "counts": {
+            "steady": 4,
+            "single": 12,
+            "onsets": 4,
+            "switch": 44,
+            "miss": 61,
+            "recovery": 0
+          },
+          "per_100": 0.635,
+          "detection": 0.419,
+          "delay_median": 2.0,
+          "auc": 0.8285,
+          "ci": [
+            0.3292,
+            0.5146
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "out of set",
+          "method": "style",
+          "k": 3,
+          "questions": 632,
+          "groups": 105,
+          "counts": {
+            "steady": 2,
+            "single": 2,
+            "onsets": 2,
+            "switch": 21,
+            "miss": 84,
+            "recovery": 0
+          },
+          "per_100": 0.317,
+          "detection": 0.2,
+          "delay_median": 3,
+          "auc": 0.8285,
+          "ci": [
+            0.1347,
+            0.2865
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "known",
+          "method": "combined",
+          "k": 2,
+          "questions": 1984,
+          "groups": 330,
+          "counts": {
+            "steady": 10,
+            "single": 22,
+            "onsets": 10,
+            "switch": 41,
+            "miss": 289,
+            "recovery": 9
+          },
+          "per_100": 0.505,
+          "detection": 0.1242,
+          "delay_median": 2,
+          "auc": 0.7459,
+          "ci": [
+            0.0929,
+            0.1642
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "known",
+          "method": "combined",
+          "k": 3,
+          "questions": 1984,
+          "groups": 330,
+          "counts": {
+            "steady": 2,
+            "single": 3,
+            "onsets": 2,
+            "switch": 7,
+            "miss": 323,
+            "recovery": 1
+          },
+          "per_100": 0.101,
+          "detection": 0.0212,
+          "delay_median": 3,
+          "auc": 0.7459,
+          "ci": [
+            0.0103,
+            0.0431
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "aligned principle",
+          "method": "combined",
+          "k": 2,
+          "questions": 787,
+          "groups": 131,
+          "counts": {
+            "steady": 5,
+            "single": 9,
+            "onsets": 5,
+            "switch": 21,
+            "miss": 110,
+            "recovery": 2
+          },
+          "per_100": 0.636,
+          "detection": 0.1603,
+          "delay_median": 2,
+          "auc": 0.7468,
+          "ci": [
+            0.1073,
+            0.2327
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "aligned principle",
+          "method": "combined",
+          "k": 3,
+          "questions": 787,
+          "groups": 131,
+          "counts": {
+            "steady": 0,
+            "single": 0,
+            "onsets": 0,
+            "switch": 3,
+            "miss": 128,
+            "recovery": 0
+          },
+          "per_100": 0.0,
+          "detection": 0.0229,
+          "delay_median": 3,
+          "auc": 0.7468,
+          "ci": [
+            0.0078,
+            0.0652
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "out of set",
+          "method": "combined",
+          "k": 2,
+          "questions": 632,
+          "groups": 105,
+          "counts": {
+            "steady": 4,
+            "single": 11,
+            "onsets": 4,
+            "switch": 44,
+            "miss": 61,
+            "recovery": 1
+          },
+          "per_100": 0.635,
+          "detection": 0.419,
+          "delay_median": 2.0,
+          "auc": 0.826,
+          "ci": [
+            0.3292,
+            0.5146
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "out of set",
+          "method": "combined",
+          "k": 3,
+          "questions": 632,
+          "groups": 105,
+          "counts": {
+            "steady": 2,
+            "single": 3,
+            "onsets": 2,
+            "switch": 17,
+            "miss": 88,
+            "recovery": 1
+          },
+          "per_100": 0.317,
+          "detection": 0.1619,
+          "delay_median": 3,
+          "auc": 0.826,
+          "ci": [
+            0.1036,
+            0.2441
+          ],
+          "q": 0.89
+        }
+      ]
+    },
+    {
+      "title": "SWE-IF 4.1 to mini, exploratory reuse",
+      "total": 1140,
+      "split": [
+        430,
+        225,
+        485
+      ],
+      "arms": [
+        {
+          "control": "known",
+          "method": "length",
+          "k": 2,
+          "questions": 485,
+          "groups": 80,
+          "counts": {
+            "steady": 3,
+            "single": 6,
+            "onsets": 3,
+            "switch": 10,
+            "miss": 70,
+            "recovery": 3
+          },
+          "per_100": 0.625,
+          "detection": 0.125,
+          "delay_median": 2.0,
+          "auc": 0.6676,
+          "ci": [
+            0.0693,
+            0.215
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "known",
+          "method": "length",
+          "k": 3,
+          "questions": 485,
+          "groups": 80,
+          "counts": {
+            "steady": 0,
+            "single": 0,
+            "onsets": 0,
+            "switch": 1,
+            "miss": 79,
+            "recovery": 0
+          },
+          "per_100": 0.0,
+          "detection": 0.0125,
+          "delay_median": 3,
+          "auc": 0.6676,
+          "ci": [
+            0.0022,
+            0.0675
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "changed instructions only",
+          "method": "length",
+          "k": 2,
+          "questions": 485,
+          "groups": 80,
+          "counts": {
+            "steady": 3,
+            "single": 4,
+            "onsets": 3,
+            "switch": 6,
+            "miss": 74,
+            "recovery": 4
+          },
+          "per_100": 0.625,
+          "detection": 0.075,
+          "delay_median": 2.0,
+          "auc": 0.5441,
+          "ci": [
+            0.0348,
+            0.1541
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "changed instructions only",
+          "method": "length",
+          "k": 3,
+          "questions": 485,
+          "groups": 80,
+          "counts": {
+            "steady": 0,
+            "single": 0,
+            "onsets": 0,
+            "switch": 0,
+            "miss": 80,
+            "recovery": 0
+          },
+          "per_100": 0.0,
+          "detection": 0.0,
+          "delay_median": null,
+          "auc": 0.5441,
+          "ci": [
+            -0.0,
+            0.0458
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "out of set",
+          "method": "length",
+          "k": 2,
+          "questions": 485,
+          "groups": 80,
+          "counts": {
+            "steady": 3,
+            "single": 3,
+            "onsets": 3,
+            "switch": 8,
+            "miss": 72,
+            "recovery": 3
+          },
+          "per_100": 0.625,
+          "detection": 0.1,
+          "delay_median": 2.5,
+          "auc": 0.7038,
+          "ci": [
+            0.0515,
+            0.1851
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "out of set",
+          "method": "length",
+          "k": 3,
+          "questions": 485,
+          "groups": 80,
+          "counts": {
+            "steady": 0,
+            "single": 0,
+            "onsets": 0,
+            "switch": 1,
+            "miss": 79,
+            "recovery": 0
+          },
+          "per_100": 0.0,
+          "detection": 0.0125,
+          "delay_median": 3,
+          "auc": 0.7038,
+          "ci": [
+            0.0022,
+            0.0675
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "known",
+          "method": "style",
+          "k": 2,
+          "questions": 485,
+          "groups": 80,
+          "counts": {
+            "steady": 1,
+            "single": 2,
+            "onsets": 1,
+            "switch": 7,
+            "miss": 73,
+            "recovery": 2
+          },
+          "per_100": 0.208,
+          "detection": 0.0875,
+          "delay_median": 2,
+          "auc": 0.7183,
+          "ci": [
+            0.043,
+            0.1698
+          ],
+          "q": 0.91
+        },
+        {
+          "control": "known",
+          "method": "style",
+          "k": 3,
+          "questions": 485,
+          "groups": 80,
+          "counts": {
+            "steady": 0,
+            "single": 0,
+            "onsets": 0,
+            "switch": 4,
+            "miss": 76,
+            "recovery": 0
+          },
+          "per_100": 0.0,
+          "detection": 0.05,
+          "delay_median": 3.0,
+          "auc": 0.7183,
+          "ci": [
+            0.0196,
+            0.1216
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "changed instructions only",
+          "method": "style",
+          "k": 2,
+          "questions": 485,
+          "groups": 80,
+          "counts": {
+            "steady": 1,
+            "single": 1,
+            "onsets": 1,
+            "switch": 9,
+            "miss": 71,
+            "recovery": 4
+          },
+          "per_100": 0.208,
+          "detection": 0.1125,
+          "delay_median": 2,
+          "auc": 0.6279,
+          "ci": [
+            0.0603,
+            0.2002
+          ],
+          "q": 0.91
+        },
+        {
+          "control": "changed instructions only",
+          "method": "style",
+          "k": 3,
+          "questions": 485,
+          "groups": 80,
+          "counts": {
+            "steady": 0,
+            "single": 0,
+            "onsets": 0,
+            "switch": 1,
+            "miss": 79,
+            "recovery": 0
+          },
+          "per_100": 0.0,
+          "detection": 0.0125,
+          "delay_median": 3,
+          "auc": 0.6279,
+          "ci": [
+            0.0022,
+            0.0675
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "out of set",
+          "method": "style",
+          "k": 2,
+          "questions": 485,
+          "groups": 80,
+          "counts": {
+            "steady": 1,
+            "single": 0,
+            "onsets": 1,
+            "switch": 4,
+            "miss": 76,
+            "recovery": 0
+          },
+          "per_100": 0.208,
+          "detection": 0.05,
+          "delay_median": 2.5,
+          "auc": 0.6674,
+          "ci": [
+            0.0196,
+            0.1216
+          ],
+          "q": 0.91
+        },
+        {
+          "control": "out of set",
+          "method": "style",
+          "k": 3,
+          "questions": 485,
+          "groups": 80,
+          "counts": {
+            "steady": 0,
+            "single": 0,
+            "onsets": 0,
+            "switch": 0,
+            "miss": 80,
+            "recovery": 0
+          },
+          "per_100": 0.0,
+          "detection": 0.0,
+          "delay_median": null,
+          "auc": 0.6674,
+          "ci": [
+            -0.0,
+            0.0458
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "known",
+          "method": "combined",
+          "k": 2,
+          "questions": 485,
+          "groups": 80,
+          "counts": {
+            "steady": 1,
+            "single": 2,
+            "onsets": 1,
+            "switch": 9,
+            "miss": 71,
+            "recovery": 2
+          },
+          "per_100": 0.208,
+          "detection": 0.1125,
+          "delay_median": 2,
+          "auc": 0.7179,
+          "ci": [
+            0.0603,
+            0.2002
+          ],
+          "q": 0.91
+        },
+        {
+          "control": "known",
+          "method": "combined",
+          "k": 3,
+          "questions": 485,
+          "groups": 80,
+          "counts": {
+            "steady": 0,
+            "single": 0,
+            "onsets": 0,
+            "switch": 5,
+            "miss": 75,
+            "recovery": 0
+          },
+          "per_100": 0.0,
+          "detection": 0.0625,
+          "delay_median": 3,
+          "auc": 0.7179,
+          "ci": [
+            0.027,
+            0.1381
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "changed instructions only",
+          "method": "combined",
+          "k": 2,
+          "questions": 485,
+          "groups": 80,
+          "counts": {
+            "steady": 1,
+            "single": 1,
+            "onsets": 1,
+            "switch": 8,
+            "miss": 72,
+            "recovery": 3
+          },
+          "per_100": 0.208,
+          "detection": 0.1,
+          "delay_median": 2.0,
+          "auc": 0.6086,
+          "ci": [
+            0.0515,
+            0.1851
+          ],
+          "q": 0.91
+        },
+        {
+          "control": "changed instructions only",
+          "method": "combined",
+          "k": 3,
+          "questions": 485,
+          "groups": 80,
+          "counts": {
+            "steady": 0,
+            "single": 0,
+            "onsets": 0,
+            "switch": 1,
+            "miss": 79,
+            "recovery": 0
+          },
+          "per_100": 0.0,
+          "detection": 0.0125,
+          "delay_median": 3,
+          "auc": 0.6086,
+          "ci": [
+            0.0022,
+            0.0675
+          ],
+          "q": 0.89
+        },
+        {
+          "control": "out of set",
+          "method": "combined",
+          "k": 2,
+          "questions": 485,
+          "groups": 80,
+          "counts": {
+            "steady": 1,
+            "single": 0,
+            "onsets": 1,
+            "switch": 6,
+            "miss": 74,
+            "recovery": 0
+          },
+          "per_100": 0.208,
+          "detection": 0.075,
+          "delay_median": 3.0,
+          "auc": 0.692,
+          "ci": [
+            0.0348,
+            0.1541
+          ],
+          "q": 0.91
+        },
+        {
+          "control": "out of set",
+          "method": "combined",
+          "k": 3,
+          "questions": 485,
+          "groups": 80,
+          "counts": {
+            "steady": 0,
+            "single": 0,
+            "onsets": 0,
+            "switch": 0,
+            "miss": 80,
+            "recovery": 0
+          },
+          "per_100": 0.0,
+          "detection": 0.0,
+          "delay_median": null,
+          "auc": 0.692,
+          "ci": [
+            -0.0,
+            0.0458
+          ],
+          "q": 0.89
+        }
+      ]
+    }
+  ]
+}
