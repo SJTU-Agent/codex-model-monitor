@@ -20,7 +20,7 @@ async function test(object,exp,denied){
     assert(!result.includes(denied));
 }
 (async()=>{
-    for(const [state,expected] of [['armed','原图标已设置'],['version','客户端版本已变化'],['unset','原图标尚未设置'],['other','其他启动设置'],['disabled','原图标诊断已关闭'],['unavailable','启动设置暂不可读'],[undefined,'普通模式']]){
+    for(const [state,expected] of [['armed','原图标已设置'],['version','诊断接口不兼容'],['unset','原图标尚未设置'],['other','其他启动设置'],['disabled','原图标诊断已关闭'],['unavailable','启动设置暂不可读'],[undefined,'普通模式']]){
         await test({online:false,icon:state},expected,'已收到事件');
         assert(result.includes('当前没有诊断心跳'))
     }

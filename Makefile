@@ -12,6 +12,7 @@ test:
 	$(RUN) tests/test_passive.py
 	$(RUN) auto/test_session.py
 	$(RUN) tests/test_package.py
+	$(RUN) tests/test_compat.py
 test-ui: demo
 	node tests/test_demo.cjs
 	node --check runtime/inside/ui.js
@@ -23,3 +24,7 @@ build:
 	$(RUN) tools/manage.py build
 install start status enable disable stop archive:
 	$(RUN) tools/manage.py $@
+
+.PHONY: package
+package:
+	$(RUN) tools/package.py

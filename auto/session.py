@@ -10,7 +10,9 @@ BASE=HERE.parent
 BIN=HERE/'codex'
 OFF=HERE/'disabled'
 APP=Path('/Applications/ChatGPT.app/Contents')
-PY='/opt/homebrew/bin/python3'
+sys.path.insert(0,str(BASE/'runtime' if (BASE/'runtime').is_dir() else BASE))
+import compat
+PY=str(BASE/'python/bin/python3') if (BASE/'python/bin/python3').is_file() else '/opt/homebrew/bin/python3'
 KEY='CODEX_CLI_PATH'
 def ctl(*args):
     p=subprocess.run(['/bin/launchctl',*args],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,
@@ -27,8 +29,7 @@ def eligible():
             return 'permissions'
     if not os.access(BIN,os.X_OK):return 'adapter'
     if (BASE/'diagnostics.off').exists():return 'diagnostics-disabled'
-    with (APP/'Info.plist').open('rb') as f:info=plistlib.load(f)
-    if info.get('CFBundleVersion')!='46709' or info.get('CFBundleIdentifier')!='com.openai.codex':
+    if not compat.diagnostic(APP):
         return 'version'
     if not all(os.access(p,os.X_OK) for p in (PY,APP/'Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex',
                                                APP/'Resources/codex-cli/bin/codex',BASE/'desktop/codex')):

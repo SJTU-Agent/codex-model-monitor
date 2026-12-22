@@ -4,8 +4,9 @@ from datetime import datetime
 from collections import Counter,OrderedDict,defaultdict
 import hashlib,sqlite3,json,time,re,os,threading,sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from compat import database, TURN_COLUMNS
 import behavior, evidence as ev, passive
-COLUMNS="thread_id,turn_id,rollout_ordinal,root_turn_id,status,started_at,completed_at,rollout_byte_offset,rollout_end_byte_offset,first_user_item_id,final_agent_item_id"
+COLUMNS=TURN_COLUMNS
 SCHEDULED={'automation_heartbeat_scheduled','automation','heartbeat','memory','memory_consolidation'}
 TOOL_PREFIXES=tuple(('"'+name+'"').encode() for name in ev.SAMPLE_TOOLS)
 def raw_obj(line):
@@ -298,8 +299,10 @@ class Reader:
         def optional(path):
             try:return db(path)
             except sqlite3.Error:return None
-        self.home=home;self.s=db(home/'state_5.sqlite');self.h=db(home/'thread_history_1.sqlite')
-        self.l=optional(home/'logs_2.sqlite');self.g=optional(home/'model-guard/monitor.sqlite')
+        self.home=home;self.s=db(database(home,'state'));self.h=db(database(home,'thread_history'))
+        try:self.l=db(database(home,'logs'))
+        except sqlite3.Error:self.l=None
+        self.g=optional(home/'model-guard/monitor.sqlite')
         self.initial=initial;self.key=key;self.lock=threading.Lock();self.cache=OrderedDict()
         self.names={};self.edges={};self.nextmeta=0;self.timing={};self.closed=set();self.byref={};self.private={};self.kids=defaultdict(list)
         self.dirty=False;self.live={}
@@ -430,7 +433,7 @@ class Reader:
                     try:self.g=db(self.base/'monitor.sqlite')
                     except sqlite3.Error:pass
                 if not self.l:
-                    try:self.l=db(self.home/'logs_2.sqlite')
+                    try:self.l=db(database(self.home,'logs'))
                     except sqlite3.Error:pass
                 self.has_attempts=bool(self.g and "attempts_v2" in ev.tables(self.g))
                 f=self.base/'reports-v2.sqlite'

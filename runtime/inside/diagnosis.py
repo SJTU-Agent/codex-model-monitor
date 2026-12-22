@@ -13,8 +13,8 @@ def icon_state(home):
     if not exe.is_file():return ''
     try:
         if (base/'auto/disabled').exists() or (base/'diagnostics.off').exists():return 'disabled'
-        with open('/Applications/ChatGPT.app/Contents/Info.plist','rb') as f:meta=plistlib.load(f)
-        if meta.get('CFBundleVersion')!='46709' or meta.get('CFBundleIdentifier')!='com.openai.codex':return 'version'
+        import compat
+        if not compat.diagnostic():return 'version'
         if not os.access(exe,os.X_OK):return 'unavailable'
         p=subprocess.run(['/bin/launchctl','getenv','CODEX_CLI_PATH'],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,timeout=.45,text=True)

@@ -2,6 +2,8 @@
 from pathlib import Path
 import contextlib,hashlib,json,os,re,secrets,sqlite3,stat,sys,time,unicodedata,urllib.parse
 BASE=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(BASE/'runtime' if (BASE/'runtime').is_dir() else BASE))
+from compat import database
 os.umask(0o077)
 UUID=r'[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}'
 GENERIC={'','chatgpt','codex','新对话','新聊天','新建对话','新建聊天','new chat','new thread','模型监控','settings','设置'}
@@ -62,7 +64,7 @@ def choose(meta,base=BASE):
     title=meta.get('title','')
     docs=meta.get('docs',[])
     if not isinstance(title,str) or len(title)>512 or not isinstance(docs,list):return '','unknown'
-    state=base.parent/'state_5.sqlite'
+    state=database(base.parent,'state')
     c=sqlite3.connect(state.as_uri()+'?mode=ro',uri=True,timeout=.06)
     try:
         c.execute('pragma query_only=on')

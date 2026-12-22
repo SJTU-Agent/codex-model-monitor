@@ -6,14 +6,14 @@
 
 **在 Codex 里按 <kbd>⌥</kbd> + <kbd>M</kbd>，核对每次请求选了什么、发了什么、服务端回报了什么。**
 
-[**下载 ZIP**](https://github.com/San-Y108/codex-model-monitor/archive/refs/heads/main.zip)　·　[安装到 Mac](#install)　·　[读懂结果](#read)　·　[数据与隐私](#privacy)　·　[English](#english)
+[**下载源码 ZIP**](https://github.com/San-Y108/codex-model-monitor/archive/refs/heads/main.zip)　·　[安装到 Mac](#install)　·　[读懂结果](#read)　·　[数据与隐私](#privacy)　·　[English](#english)
 
 </div>
 
 一次回答可能先读文件、再跑测试、最后写出结论。如果三次请求都选择 A，服务端依次回报 A、B、A，只看最后一条就会漏掉中间的 B。**输入框旁显示最新请求，右栏保留整轮记录。** 子代理沿分支单独查看，后台任务另列。
 
 > [!IMPORTANT]
-> **先看兼容性。** 实时面板目前适配 Apple Silicon Mac 上构建号为 **46709** 的 Codex 桌面应用。其他版本可以先试离线演示。工具能核对服务端声明，无法验证隐藏权重、实际算力上限或回答质量。
+> **先看兼容性。** 支持 Apple Silicon Mac，安装时按本机数据库与 CLI 接口分别检查。实机验证过的构建为 **46709**，其他版本的实际回报仍需在本机确认。工具能核对服务端声明，无法验证隐藏权重、实际算力上限或回答质量。
 
 <a id="try"></a>
 ## 先试一下，双击即可
@@ -43,18 +43,19 @@
 <a id="install"></a>
 ## 安装到 Mac
 
-需要 **Apple Silicon、Xcode Command Line Tools、Homebrew Python 3.11+**，以及已产生本地对话记录的默认 `~/.codex` 目录。安装器仅支持全新安装，会保留已有的 `~/.codex/model-guard`。
+### 双击安装 · 无需终端
 
-### 1　确认桌面版本
+在 Apple Silicon Mac（macOS 13+）上使用已安装到 `/Applications/ChatGPT.app` 的 Codex，先完成一次普通本地对话。
 
-在终端运行以下命令。前三项应分别显示 `com.openai.codex`、`46709` 和 Python 3.11 或更高版本。最后一项应返回开发工具路径。
+1. 解压 **`CodexModelMonitor-macOS-arm64.zip`**，双击 **CodexModelMonitor.app**。这个安装包内置 Python 和原生助手。页面顶部的源码 ZIP 用于开发与离线演示。
+2. 点 **安装并启用诊断**，或者点 **仅安装面板**。安装器不会退出 Codex，也不会覆盖旧安装。
+3. 在 Codex 中按 **⌥ M**。增强诊断需等下次正常启动 Codex 后才生效。完成一轮对话，查看「本轮检测」里的**已配对数量**。
 
-```sh
-plutil -extract CFBundleIdentifier raw /Applications/ChatGPT.app/Contents/Info.plist
-plutil -extract CFBundleVersion raw /Applications/ChatGPT.app/Contents/Info.plist
-/opt/homebrew/bin/python3 --version
-xcode-select -p
-```
+安装包仅做本地签名，未经 Apple 公证。系统可能阻止首次打开。请先核验来源和校验值，详见[安装、权限与停用](docs/install.md)。重新登录后可以再次双击启动或停止。**诊断设置成功不代表已收到服务端回报。**
+
+### 1　从源码安装前的准备
+
+从源码构建需要 Xcode Command Line Tools 和 Homebrew Python 3.11+。默认目录为 `~/.codex`。面板使用本地会话数据库，增强诊断另行检查 CLI。如果数据库不兼容，请保留现有 Codex 版本，等待适配。
 
 ### 2　启动本地面板
 
@@ -74,7 +75,7 @@ make status
 ### 3　按需接入服务端回报
 
 > [!NOTE]
-> 增强诊断默认关闭。它为当前 macOS 图形登录会话设置 `CODEX_CLI_PATH`，其他读取此变量的新进程也可能继承该设置。请先阅读[接入范围、日志影响与回退](docs/install.md#diagnostics)。
+> 源码安装后增强诊断默认关闭。它为当前 macOS 图形登录会话设置 `CODEX_CLI_PATH`，其他读取此变量的新进程也可能继承该设置。请先阅读[接入范围、日志影响与回退](docs/install.md#diagnostics)。
 
 ```sh
 make enable
@@ -130,6 +131,7 @@ make status
 | 命令 | 用途 |
 | --- | --- |
 | `make test` | 用临时数据库和模拟流验证归属、回报合并、异常判断与打包 |
+| `make package` | 下载并校验固定版本的 Python 运行时，生成双击安装包与 SHA-256 校验文件 |
 | `make build` | 在 macOS 编译原生组件，不安装或接管现有客户端 |
 | `make demo` | 从当前面板生成 `build/demo.html`。发布前执行 `cp build/demo.html demo.html` 同步随包演示 |
 | `make test-ui` | 核对面板、快捷键、一次性授权、离线演示和页面网络请求 |
@@ -143,4 +145,4 @@ make status
 
 **Codex Model Monitor** is an independent local diagnostic tool for macOS. Press **Option + M** in Codex to compare the selected model, client requests and server-reported names across a turn and its subagents. Matching names cannot certify model weights or hidden compute budgets.
 
-[Download the ZIP](https://github.com/San-Y108/codex-model-monitor/archive/refs/heads/main.zip), extract it and open **`demo.html`** in a browser for an offline tour with synthetic data. Live integration currently targets **Apple Silicon, desktop build 46709**. Review the [installation and rollback guide](docs/install.md) before enabling diagnostics.
+[Download the ZIP](https://github.com/San-Y108/codex-model-monitor/archive/refs/heads/main.zip), extract it and open **`demo.html`** in a browser for an offline tour with synthetic data. The Apple Silicon installer checks local capabilities. Build 46709 was tested on hardware. Other builds require verification with a paired response. Review the [installation and rollback guide](docs/install.md) before enabling diagnostics.

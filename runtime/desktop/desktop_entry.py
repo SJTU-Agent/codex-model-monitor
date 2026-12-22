@@ -39,8 +39,9 @@ try:
         with open(ROOT+'/../Info.plist','rb') as f:
             version=str(plistlib.load(f).get('CFBundleVersion',''))
     except Exception:version=''
-    if version!='46709':plain()
-    if (os.path.isfile(node) and
+    import compat
+    if not compat.diagnostic():plain()
+    if (version=='46709' and os.path.isfile(node) and
         '--mcp-launch-cwd' not in args and '--plugin-mcp-launch-cwd' not in args and
         'features.code_mode_host=true' in args and home==os.path.expanduser('~/.codex')):
         args=args+['--plugin-mcp-launch-cwd','unified-computer-use@openai-bundled','cua_repl',home,

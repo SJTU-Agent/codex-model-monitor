@@ -118,7 +118,7 @@ class Backend {
         do{
             if proc?.isRunning != true {
                 let p=Process();input=Pipe();output=Pipe()
-                p.executableURL=URL(fileURLWithPath:"/opt/homebrew/bin/python3")
+                p.executableURL=URL(fileURLWithPath:(FileManager.default.isExecutableFile(atPath: folder.deletingLastPathComponent().appendingPathComponent("python/bin/python3").path) ? folder.deletingLastPathComponent().appendingPathComponent("python/bin/python3").path : "/opt/homebrew/bin/python3"))
                 p.arguments=["-I","-B","-S",folder.appendingPathComponent("mini.py").path]
                 p.standardInput=input;p.standardOutput=output;p.standardError=FileHandle.nullDevice
                 p.environment=["HOME":NSHomeDirectory(),"PATH":"/usr/bin:/bin:/opt/homebrew/bin"]

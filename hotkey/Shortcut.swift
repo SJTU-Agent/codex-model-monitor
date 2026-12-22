@@ -89,7 +89,7 @@ private func panel(_ g:Grant)->URL? {
     return URL(string:"codex://browser?url="+escaped)
 }
 private func request(_ meta:Meta)->Grant? {
-    let py="/opt/homebrew/bin/python3", file=folder.appendingPathComponent("route.py")
+    let py=(FileManager.default.isExecutableFile(atPath: folder.deletingLastPathComponent().appendingPathComponent("python/bin/python3").path) ? folder.deletingLastPathComponent().appendingPathComponent("python/bin/python3").path : "/opt/homebrew/bin/python3"), file=folder.appendingPathComponent("route.py")
     let p=Process(),i=Pipe(),o=Pipe()
     p.executableURL=URL(fileURLWithPath:py)
     p.arguments=["-I","-B","-S",file.path,"--pipe"]

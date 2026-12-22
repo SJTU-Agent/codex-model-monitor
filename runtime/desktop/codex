@@ -4,9 +4,11 @@ base='/Applications/ChatGPT.app/Contents/Resources/codex-cli'
 real="$base/bin/codex"
 [ -x "$real" ] || real="$base/CodexCLI.app/Contents/MacOS/codex"
 here=${0%/*}
-if [ "${CODEX_LOCAL_MODEL_MONITOR:-}" = observe-v2 ] && [ -x /opt/homebrew/bin/python3 ] && [ -r "$here/desktop_entry.py" ] && [ -r "$here/desktop_observe.py" ]; then
+py="$here/../python/bin/python3"
+[ -x "$py" ] || py=/opt/homebrew/bin/python3
+if [ "${CODEX_LOCAL_MODEL_MONITOR:-}" = observe-v2 ] && [ -x "$py" ] && [ -r "$here/desktop_entry.py" ] && [ -r "$here/desktop_observe.py" ]; then
     case " $* " in
-        *" app-server "*" --analytics-default-enabled "*|*" app-server --analytics-default-enabled "*) exec /opt/homebrew/bin/python3 -I -S -B "$here/desktop_entry.py" "$@" ;;
+        *" app-server "*" --analytics-default-enabled "*|*" app-server --analytics-default-enabled "*) exec "$py" -I -S -B "$here/desktop_entry.py" "$@" ;;
     esac
 fi
 [ "${CODEX_CLI_PATH:-}" != "$0" ] || unset CODEX_CLI_PATH

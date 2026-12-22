@@ -17,12 +17,19 @@ ROOT = Path(__file__).resolve().parents[1]
 HOME = Path.home()
 CONFIG = HOME / '.codex'
 INSTALL = CONFIG / 'model-guard'
-PYTHON = '/opt/homebrew/bin/python3'
+sys.path.insert(0, str(ROOT/'runtime' if (ROOT/'runtime').is_dir() else ROOT))
+import compat
+import sqlite3
+
+
+def interpreter(stage):
+    py = stage/'python/bin/python3'
+    return str(py) if py.is_file() else '/opt/homebrew/bin/python3'
 BUNDLE = Path('/Applications/ChatGPT.app/Contents')
 DOMAIN = 'gui/' + str(os.getuid())
 MARKER = '.codex-model-monitor'
 SOURCE = {
-    'runtime': ['guard.py', 'behavior.py', 'evidence.py', 'profiles.json', 'passive.py', 'trace_codec.py',
+    'runtime': ['compat.py', 'guard.py', 'behavior.py', 'evidence.py', 'profiles.json', 'passive.py', 'trace_codec.py',
                 'licenses/is-gpt-nerfed.txt', 'licenses/codex-monitor.txt',
                 'licenses/codex-routing-detector.txt', 'licenses/modeltrace.txt',
                 'inside/checks.js', 'inside/modeltrace-core.mjs', 'inside/modeltrace-bank.json',
@@ -86,7 +93,7 @@ def initialize(stage):
     label = 'local.codexmodelmonitor.panel.' + secrets.token_hex(8)
     conf = dict(port=port, key=secrets.token_urlsafe(32), thread='')
     job = dict(Label=label, ProcessType='Background',
-               ProgramArguments=[PYTHON, '-I', '-S', '-B', str(stage / 'inside/service.py')],
+               ProgramArguments=[interpreter(stage), '-I', '-S', '-B', str(stage / 'inside/service.py')],
                StandardErrorPath='/dev/null', StandardOutPath='/dev/null',
                Sockets={'Panel':dict(SockFamily='IPv4', SockNodeName='127.0.0.1',
                                       SockType='stream', SockServiceName=str(port))})
@@ -123,7 +130,7 @@ def owned(stage):
     conf = stage / 'inside/panel.plist'
     job = plistlib.loads(conf.read_bytes())
     if (conf.is_symlink() or job.get('Label') != label or
-            job.get('ProgramArguments') != [PYTHON, '-I', '-S', '-B', str(stage / 'inside/service.py')] or
+            job.get('ProgramArguments') != [interpreter(stage), '-I', '-S', '-B', str(stage / 'inside/service.py')] or
             job.get('Sockets', {}).get('Panel', {}).get('SockNodeName') != '127.0.0.1'):
         raise RuntimeError('Unexpected panel definition.')
     return DOMAIN + '/' + label
@@ -134,17 +141,19 @@ def command(*args, check=True):
 
 
 def control(script, action):
-    result = subprocess.run([PYTHON, '-I', '-B', '-S', INSTALL / script, action],
+    result = subprocess.run([interpreter(INSTALL), '-I', '-B', '-S', INSTALL / script, action],
                             text=True, capture_output=True, check=True, timeout=12)
     print(script.split('/')[0], result.stdout.strip())
     return result.stdout.strip()
 
 
 def bundle_check():
-    with (BUNDLE / 'Info.plist').open('rb') as f:
-        p = plistlib.load(f)
-    if p.get('CFBundleIdentifier') != 'com.openai.codex' or str(p.get('CFBundleVersion')) != '46709':
-        raise RuntimeError('Unsupported desktop build. See docs/install.md for compatibility.')
+    if not compat.desktop(BUNDLE):
+        raise RuntimeError('未找到兼容的 /Applications/ChatGPT.app，请确认已安装 Codex。')
+    try:
+        compat.check_schema(CONFIG)
+    except sqlite3.Error as exc:
+        raise RuntimeError('请先在 Codex 完成一次本地对话。数据缺失、被占用或结构不兼容。' + str(exc)) from exc
 
 
 def main(action):
@@ -164,7 +173,7 @@ def main(action):
     if action == 'install':
         if INSTALL.exists() or INSTALL.is_symlink():
             raise RuntimeError('Existing ~/.codex/model-guard preserved. This installer supports fresh installs only.')
-        if not os.access(PYTHON, os.X_OK) or os.environ.get('CODEX_HOME', str(CONFIG)) != str(CONFIG):
+        if not os.access(interpreter(INSTALL), os.X_OK) or os.environ.get('CODEX_HOME', str(CONFIG)) != str(CONFIG):
             raise RuntimeError('Check Homebrew Python and the default CODEX_HOME.')
         bundle_check()
         fresh(INSTALL)

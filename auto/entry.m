@@ -46,11 +46,12 @@ static BOOL desktop(pid_t caller) {
     if (!top || !app) return NO;
     return same(app,@MAIN) || (same(app,@HELPER) && same(image(top),@MAIN) && parent(top)>0);
 }
-static BOOL compatible(void) {
+static BOOL compatible(BOOL *legacy) {
     NSURL *url=[NSURL fileURLWithPath:@BUNDLE "/Info.plist"];
     NSDictionary *info=[NSDictionary dictionaryWithContentsOfURL:url error:nil];
+    *legacy=[info[@"CFBundleVersion"] isEqual:@"46709"];
     return [info[@"CFBundleIdentifier"] isEqual:@"com.openai.codex"] &&
-        [info[@"CFBundleVersion"] isEqual:@"46709"];
+        [info[@"CFBundleExecutable"] isEqual:@"ChatGPT"] && !access(CLI,X_OK) && !access(BACKUP,X_OK);
 }
 // Only a regular local stdio conversation server. Ignore option values when
 // detecting the subcommand. Allow the desktop's two orderings of -c.
@@ -121,12 +122,14 @@ static void restoreTools(int n,char **a,NSString *home,NSString *real) {
 // stdio, IPC handles or environment beyond HOME + an explicit local PATH.
 static BOOL preflight(NSString *base, NSString *home) {
     NSString *script=[base stringByAppendingPathComponent:@"auto/preflight.py"];
-    if(access(PYTHON,X_OK) || !own(base,YES) || !own(script.stringByDeletingLastPathComponent,YES) ||
+    NSString *py=[base stringByAppendingPathComponent:@"python/bin/python3"];
+    if(access(U(py),X_OK)) py=@PYTHON;
+    if(access(U(py),X_OK) || !own(base,YES) || !own(script.stringByDeletingLastPathComponent,YES) ||
        !own(script,NO) || !access(U([base stringByAppendingPathComponent:@"auto/disabled"]),F_OK) ||
        !access(U([base stringByAppendingPathComponent:@"diagnostics.off"]),F_OK)) return NO;
     pid_t child;
     NSString *h=[@"HOME=" stringByAppendingString:home];
-    char *args[]={PYTHON,"-I","-B","-S",(char *)U(script),NULL};
+    char *args[]={(char *)U(py),"-I","-B","-S",(char *)U(script),NULL};
     char *vars[]={(char *)h.UTF8String,"PATH=/usr/bin:/bin:/opt/homebrew/bin",NULL};
     posix_spawn_file_actions_t act;
     posix_spawnattr_t opt;
@@ -136,7 +139,7 @@ static BOOL preflight(NSString *base, NSString *home) {
         posix_spawn_file_actions_addopen(&act,0,"/dev/null",O_RDONLY,0) ||
         posix_spawn_file_actions_addopen(&act,1,"/dev/null",O_WRONLY,0) ||
         posix_spawn_file_actions_addopen(&act,2,"/dev/null",O_WRONLY,0) ||
-        posix_spawn(&child,PYTHON,&act,&opt,args,vars);
+        posix_spawn(&child,U(py),&act,&opt,args,vars);
     posix_spawn_file_actions_destroy(&act);posix_spawnattr_destroy(&opt);
     if(error) return NO;
     NSTimeInterval end=NSProcessInfo.processInfo.systemUptime+0.9;
@@ -163,7 +166,8 @@ static int route(int n,char **a) {
     NSString *observer=[base stringByAppendingPathComponent:@"desktop/codex"];
     BOOL rightHome=home.isAbsolutePath && (!env("CODEX_HOME").length || same(env("CODEX_HOME"),codex));
     BOOL selected=same(env("CODEX_CLI_PATH"),file) || same(env("CODEX_APP_RUNTIME_CLI_PATH"),file);
-    BOOL target=conversation(n,a) && desktop(getppid()) && compatible();
+    BOOL legacy=NO;
+    BOOL target=conversation(n,a) && desktop(getppid()) && compatible(&legacy);
     restorePath(file,real);
     if(!target || n>4096) {
         a[0]=(char *)U(real);
@@ -173,7 +177,7 @@ static int route(int n,char **a) {
     char *plus[n+14];
     memcpy(plus,a,sizeof(char*)*(n+1));
     int k=n;
-    if(home.isAbsolutePath) {
+    if(legacy && home.isAbsolutePath) {
         restoreTools(n,a,home,real);
         NSString *cwd=env("CODEX_HOME").length ? env("CODEX_HOME") : codex;
         if(cwd.isAbsolutePath && !access(NODE,X_OK) && !has(n,a,"--mcp-launch-cwd") && !has(n,a,"--plugin-mcp-launch-cwd")) {
@@ -182,13 +186,13 @@ static int route(int n,char **a) {
                "--mcp-launch-cwd","node_repl",NODE,dir,"--mcp-launch-cwd","artifact_session",NODE,dir,NULL};
             memcpy(plus+k,extra,sizeof extra);
         }
-        if(selected && rightHome && same(file,[base stringByAppendingPathComponent:@"auto/codex"]) &&
-           !access(U(observer),X_OK) && preflight(base,home)) {
-            plus[0]=(char *)U(observer);
-            setenv("CODEX_LOCAL_MODEL_MONITOR","observe-v2",1);
-            execv(plus[0],plus);
-            unsetenv("CODEX_LOCAL_MODEL_MONITOR");
-        }
+    }
+    if(selected && rightHome && same(file,[base stringByAppendingPathComponent:@"auto/codex"]) &&
+       !access(U(observer),X_OK) && preflight(base,home)) {
+        plus[0]=(char *)U(observer);
+        setenv("CODEX_LOCAL_MODEL_MONITOR","observe-v2",1);
+        execv(plus[0],plus);
+        unsetenv("CODEX_LOCAL_MODEL_MONITOR");
     }
     plus[0]=(char *)U(real);
     execv(plus[0],plus);

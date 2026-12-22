@@ -29,7 +29,9 @@ def connect():
 def parent_for(tid,sid,aid):
     if aid and sid and sid!=tid:return sid
     try:
-        c=sqlite3.connect((HOME/'state_5.sqlite').as_uri()+'?mode=ro',uri=True,timeout=.008)
+        sys.path.insert(0,str(BASE))
+        from compat import database
+        c=sqlite3.connect(database(HOME,'state').as_uri()+'?mode=ro',uri=True,timeout=.008)
         try:
             row=c.execute('select parent_thread_id from thread_spawn_edges where child_thread_id=?',(tid,)).fetchone()
             if row:return clean(row[0])

@@ -2,7 +2,23 @@
 
 [返回首页](../README.md) · [判定依据](evidence.md) · [公开数据实验](../research/README.md)
 
-## 先检查适配范围
+## 双击安装包
+
+解压 `CodexModelMonitor-macOS-arm64.zip`，打开 **CodexModelMonitor.app**，选择安装并启用诊断，或仅安装面板。保留这个应用，重新登录后双击它可以再次启动或停止监控。重复打开只管理本安装器建立的目录，不更新程序。独立安装和源码安装均保留原状。安装器不会自动注册事件钩子或修改应用包。
+
+安装器需要 macOS 13 或以上、Apple Silicon 和默认的本地 Codex 数据目录。首次使用不需要 Homebrew、Xcode 或额外 API 密钥。本地签名不含 Apple 开发者身份，未经公证。请核对来源和随包 SHA-256，遵循 [Apple 的应用安全提示](https://support.apple.com/zh-cn/102445)。如有疑虑，使用下方源码流程。
+
+### 如何确认版本兼容
+
+| 检查 | 结果 |
+| --- | --- |
+| 桌面应用与本地记录 | 核对应用标识和主程序，按数字选最新的 `state_*.sqlite` 和 `thread_history_*.sqlite`，只读检查会话、分支和轮次的必要列。缺失时停止安装，不回读旧库 |
+| 可选诊断 | 检查内置 CLI 的文件布局、参数和 WS 或 SSE 日志标识。缺少接口时面板仍可用。启动时只接入已识别的调用方和参数组合 |
+| 实际回报 | 正常退出并重新打开 Codex，完成一轮新对话，再按 **⌥ M → 本轮检测**。只有已配对的响应才能说明相应请求的服务端回报 |
+
+构建号 46709 仅用于启用该版本特有的工具工作目录和 Git 集成补偿。其他版本保留原参数。静态检查通过仍可能遇到启动路径、事件格式或服务器字段变化。若更新后启动异常，请先在安装器中停止监控，再从原图标启动 Codex。
+
+## 源码安装要求
 
 如果你只想看面板，运行 `make demo`，用浏览器打开 `build/demo.html`。下面的安装步骤仅用于接入 Mac 上已有的 Codex 对话。
 
@@ -10,7 +26,7 @@
 | --- | --- |
 | 系统 | Apple Silicon macOS，已安装 Xcode Command Line Tools |
 | Python | Homebrew Python 3.11+，存在 `/opt/homebrew/bin/python3` |
-| 桌面应用 | `/Applications/ChatGPT.app`，标识 `com.openai.codex`，构建号 `46709` |
+| 桌面应用 | `/Applications/ChatGPT.app`，标识 `com.openai.codex`，主程序 `ChatGPT` |
 | 本地数据 | 使用默认的 `~/.codex` 目录，已产生本地对话记录 |
 | 目录 | `~/.codex/model-guard` 尚不存在。安装器不会合并或覆盖旧版本 |
 
@@ -21,7 +37,7 @@ plutil -extract CFBundleIdentifier raw /Applications/ChatGPT.app/Contents/Info.p
 plutil -extract CFBundleVersion raw /Applications/ChatGPT.app/Contents/Info.plist
 ```
 
-这个构建号是兼容性检查。新版应用可能更改数据库、参数、子进程结构或诊断事件。请先验证再适配新版本。不要为了安装监控而降级客户端。
+构建号便于报告问题，不需要与开发机一致。
 
 ## 第一步，安装本地面板
 
@@ -45,7 +61,7 @@ make status
 <a id="hooks"></a>
 ## 第二步，可选的发送与重试记录
 
-不安装钩子时，面板仍能读取本机已有的轮次和计量记录。要区分发送尝试、重试和子代理启动，可在看过 [guard.py](../runtime/guard.py) 后使用下列事件。
+不安装钩子时，面板仍能读取本机已有的轮次和计量记录。双击安装的用户如手工配置下方钩子，请将示例中的 `/opt/homebrew/bin/python3` 换成 `"$HOME/.codex/model-guard/python/bin/python3"`。要区分发送尝试、重试和子代理启动，可在看过 [guard.py](../runtime/guard.py) 后使用下列事件。
 
 以下片段适用于用户层采用 TOML 且没有这些重复定义的情况。先检查现有的 `~/.codex/hooks.json`、`~/.codex/config.toml` 与项目钩子。保留自己的设置，只合并缺少的项。
 
@@ -79,7 +95,7 @@ async = true
 <a id="diagnostics"></a>
 ## 第三步，可选的服务端响应诊断
 
-启用前先了解影响范围。程序为当前 macOS 图形登录会话设置 `CODEX_CLI_PATH`。同一用户随后打开的其他程序也可能继承这个变量。已有不同的路径覆盖时会拒绝启用。适配器会检查调用程序、构建、工作目录和参数，普通调用转交给应用自带的 CLI。
+启用前先了解影响范围。程序为当前 macOS 图形登录会话设置 `CODEX_CLI_PATH`。同一用户随后打开的其他程序也可能继承这个变量。已有不同的路径覆盖时会拒绝启用。适配器会检查调用程序、应用标识、工作目录和参数，普通调用转交给应用自带的 CLI。
 
 ```sh
 make enable
@@ -110,7 +126,7 @@ make status
 
 | 位置 | 作用 |
 | --- | --- |
-| `~/.codex/state_5.sqlite`、`thread_history_1.sqlite`、`logs_2.sqlite`、`sessions/` | 读取已有的会话归属、计量、日志和本地最终回答 |
+| `~/.codex/state_*.sqlite`、`thread_history_*.sqlite`、`logs_*.sqlite`、`sessions/` | 读取已有的会话归属、计量、日志和本地最终回答 |
 | `~/.codex/.codex-global-state.sqlite`、`models_cache.json` | 快捷键核对窗口和本地会话的绑定，按型号目录中的明确角色说明比较档位 |
 | `~/.codex/model-guard/monitor.sqlite` | 客户端事件、型号、时间和本机代号 |
 | `~/.codex/model-guard/reports-v2.sqlite` | 可选响应诊断的有限字段与采集器状态 |
@@ -135,3 +151,8 @@ make test-ui
 `make test` 使用临时数据库和模拟事件。构建需要 macOS 的 Swift、Clang 与 codesign，产物放在 `build/`，不触发安装。面板集成测试需要 Node.js、能用 `require('playwright')` 解析的 Playwright 和安装在 `/Applications` 的 Google Chrome。测试使用独立的无头浏览器，只访问模拟页面或临时本机服务。
 
 离线测试验证事件解析、配对、状态归属、界面与授权逻辑。它们不会登录真实账号，不会打开新的 Codex 桌面端，也不验证真实线上模型的身份。
+
+
+### 生成双击安装包
+
+在 Apple Silicon Mac 上运行 `make package`。首次构建下载固定版本的 [python-build-standalone](https://github.com/astral-sh/python-build-standalone/releases/tag/20261215) 和许可证，校验 SHA-256 后打包。输出目录为 `build/portable/`，仅分发 ZIP 和对应的 `.sha256`。应用包含三个本地编译的助手、白名单中的运行文件、Python 3.13 和第三方许可。每台机器的本地密钥和面板端口在安装时生成。
