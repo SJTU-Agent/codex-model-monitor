@@ -9,11 +9,13 @@ demo:
 test:
 	$(RUN) tests/test_routes.py
 	$(RUN) tests/test_diagnostics.py
+	$(RUN) tests/test_passive.py
 	$(RUN) auto/test_session.py
 	$(RUN) tests/test_package.py
 test-ui: demo
 	node tests/test_demo.cjs
 	node --check runtime/inside/ui.js
+	node --check runtime/inside/checks.js
 	node auto/check_ui.cjs --source
 	node tests/ui.cjs
 	$(RUN) hotkey/test_all.py

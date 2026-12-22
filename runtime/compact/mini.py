@@ -1,10 +1,12 @@
 """Resolve only the visible conversation. Send display values through a local pipe."""
 from pathlib import Path
-import sys,time,json,unicodedata,secrets
-sys.path.insert(0,str(Path(__file__).resolve().parent.parent/'inside'))
+import sys,time,json,secrets
+BASE=Path(__file__).resolve().parent.parent
+sys.path.insert(0,str(BASE/'inside'))
 from reader import Reader, model, clean
+sys.path.insert(0,str((BASE if (BASE/'hotkey/route.py').is_file() else BASE.parent)/'hotkey'))
+from route import candidates, norm, GENERIC
 
-def norm(s):return ' '.join(unicodedata.normalize('NFC',s or '').split())
 def entry(value):
     report=model(value.get('report'))
     req=model(value.get('model'))
@@ -19,6 +21,8 @@ def entry(value):
         return dict(source='请求',name=req or '未知',status='已降智',level=level)
     if report and value.get('kind')=='route':return dict(source='改派到',name=report,status='降级未知',level='warn')
     if report and value.get('kind')=='same':status='同名 · 降级未知'
+    if value.get('branchDifference') and level not in ('down','warn'):
+        status='分支设置不同';level='warn'
     return dict(source='回报' if report else '请求',name=report or req or '未记录',status=status,level=level)
 def compact(d):
     if not d.get('turn') or d.get('unavailable') or d.get('loading'):
@@ -49,13 +53,16 @@ class Active:
         self.r=Reader(Path.home()/'.codex',secrets.token_bytes(32),'')
     def read(self,title):
         title=norm(title)
-        if title in ('','ChatGPT','Codex','New chat','新对话','新聊天'):return None
+        if title.casefold() in GENERIC:return None
         r=self.r
         r.dirty=False;r.metadata(time.time())
         if r.dirty:return None
-        found=[k for k,v in r.names.items() if norm(v.get('name') or v.get('title'))==title]
-        if len(found)!=1:return None
-        t=found[0]
+        # This helper has no document URL. Use the same exact name and
+        # subagent aliases as the shortcut, including ambiguity rejection.
+        rows=[(k,v.get('name'),v.get('title'),v.get('thread_source'),
+               v.get('agent_nickname'),v.get('agent_path')) for k,v in r.names.items()]
+        t,how=candidates(rows,title,[])
+        if how!='title':return None
         if t not in r.edges and r.names[t].get('thread_source') not in ('user','agent_created_thread'):return None
         key=r.ref(t);deadline=time.monotonic()+.32
         data=r.snapshot(key,compact=True)

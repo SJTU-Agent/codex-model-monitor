@@ -94,3 +94,28 @@ dialog::backdrop{background:#10182144}dialog h2{font-size:15px}.finder{margin:12
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 #coverage{border-top:0}#coverage b{display:inline-flex;align-items:center;gap:1px}.diaghead{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:11px 0 3px;border-top:1px solid var(--line);margin-top:11px}.diaghead strong{font-size:12px;color:var(--brand)}
+
+/* Turn check and local evidence review */
+.check-card{display:block;width:100%;margin:10px 0 5px;padding:9px 11px;border:1px solid var(--line2);border-radius:10px;text-align:left;overflow-wrap:anywhere}
+.check-card:hover,.check-history:hover{border-color:var(--brand);background:var(--hint)}
+.check-card.down{background:var(--badsoft);border-color:transparent}.check-card.down strong{color:var(--bad)}
+.check-card.warn{background:var(--warm);border-color:transparent}.check-card.warn strong{color:var(--warn)}
+.check-cap{display:flex;align-items:center;gap:7px;font-size:12px;line-height:1.6}
+.check-cap b{font-weight:590;flex:none}.check-cap strong{font-weight:600;margin-left:auto;text-align:right}
+.check-cap svg,.check-actions svg{width:14px;height:14px;flex:none;color:var(--sub)}
+.check-card small{display:block;font-size:11.5px;line-height:1.55;color:var(--sub);margin-top:2px}
+.check-top{margin:12px 0 6px;background:var(--hint);border-radius:10px;padding:12px;overflow-wrap:anywhere}
+.check-top small{color:var(--sub);display:block}.check-top b.result{display:block;font-size:18px;font-weight:600;margin:4px 0}
+.check-top .unknown{color:var(--fg)}.check-top p{margin:2px 0 0}
+.check-line,.finding{display:flex;gap:3px 10px;flex-wrap:wrap;justify-content:space-between;align-items:baseline;font-size:12px;padding:4px 0}
+.check-line span,.finding span{color:var(--sub)}.check-line b,.finding b{font:11.5px/1.5 var(--mono);overflow-wrap:anywhere;text-align:right;margin-left:auto}
+.check-actions{display:grid;gap:7px;margin:14px 0 3px}
+.check-actions button{display:flex;justify-content:space-between;align-items:center;gap:6px;background:var(--soft);color:var(--brand);font-weight:540;font-size:12.5px;padding:9px 11px;border-radius:8px}
+.check-actions button:hover{box-shadow:inset 0 0 0 1px var(--edge)}.check-actions svg{color:inherit}
+.check-history{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:9px;margin-top:8px;padding:8px 10px}
+.check-history .check-cap b{flex:1;overflow-wrap:anywhere}.check-history time{font:11px var(--mono);color:var(--muted)}
+.check-history .finding{padding:4px 0 0}.check-return{margin:9px 0 0 -6px}
+.check-prompt{font-size:12px;color:var(--brand)}.check-prompt summary{cursor:pointer}
+.check-prompt pre{overflow-wrap:anywhere;white-space:pre-wrap;user-select:text;font:11px/1.5 var(--mono);color:var(--sub)}
+.sample{display:block;resize:vertical;width:100%;padding:8px 10px;margin:7px 0;border-radius:7px;border:1px solid var(--line2);font:11px/1.6 var(--mono);background:var(--bg);color:var(--fg);outline-color:var(--brand)}
+#drawBody p#score{font-size:13px;color:var(--fg);overflow-wrap:anywhere}

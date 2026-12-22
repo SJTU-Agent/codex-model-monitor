@@ -1,6 +1,7 @@
 """Minimal local metadata and response-scoped decisions. No model/network calls."""
 import hashlib, json, os, re, sqlite3
 from pathlib import Path
+from trace_codec import models_match
 
 SAFE = re.compile(r'[a-zA-Z0-9_.:/@+-]{1,128}')
 
@@ -137,6 +138,9 @@ def verdict(selected, row, descriptions=None):
         note="客户端请求已经变化，不能认定为服务端改派。" if changed_client else ""
         return confirmed_downgrade(b,tier+note)
     if a and b.lower()!=a.lower():
+        if not changed_client and models_match(a,b)[0]:
+            return result('unknown','带日期的快照 · 降级未知',
+                          '回报名的主体与所选名称相同，另带日期。保留两个原名，不能确认实际引擎。',kind='snapshot')
         reason=('提交后客户端请求型号已变化。' if changed_client else '')
         explicit=row.get('rerouted') is True and not changed_client
         # Identifier mismatch alone can be an alias or a dated snapshot.
@@ -227,23 +231,42 @@ def combine(frames):
 def tables(c):
     return {x[0] for x in c.execute("select name from sqlite_master where type='table'")}
 
-def by_tags(c, tags):
+def by_tags(c, tags, trace=None):
     grouped={}
     for i in range(0,len(tags),200):
+        if c is None:break
         block=tags[i:i+200]
         if not block:continue
         q="select * from frames where ref in ("+','.join('?'*len(block))+") order by rowid"
         for row in c.execute(q,block):
             grouped.setdefault(row["ref"],{}).setdefault(row["run"],[]).append(row)
-    return {tag:dict(combine(next(iter(v.values()))),session=next(iter(v))) if len(v)==1 else {'conflict':True}
-            for tag,v in grouped.items()}
+    results={}
+    for tag in tags:
+        runs=grouped.get(tag,{})
+        extra=trace.get(tag,()) if trace else ()
+        if len(runs)>1 or len(extra)>16:
+            results[tag]={'conflict':True}
+            continue
+        if not runs and not extra:continue
+        primary=next(iter(runs.values()),[])
+        # Both carriers must agree. A diagnostic log has no proven boot ID,
+        # so it cannot establish a same-connection comparison by itself.
+        record=combine([*primary,*extra])
+        if primary and (not extra or any(x['phase']=='response.completed' for x in primary)):
+            record['session']=next(iter(runs))
+        elif extra:
+            sources={x['source'] for x in extra if x['phase']=='response.completed'}
+            record['traceSource']=next(iter(sources)) if len(sources)==1 else 'trace'
+            record.pop('comparison',None)
+        results[tag]=record
+    return results
 
-def join_rows(c,key,events,choosing,source,known,prior_ok=None):
+def join_rows(c,key,events,choosing,source,known,prior_ok=None,trace=None):
     """No pairing by time. A comparison needs two exact proven associations."""
     out=[dict(row) for row in events.values()]
-    if c is None or not key or not out:return out
+    if (c is None and not trace) or not key or not out:return out
     tags=seq_tags(key,events)
-    receipts=by_tags(c,tags)
+    receipts=by_tags(c,tags,trace)
     local={tag:i for i,tag in enumerate(tags)}
     missing={r['comparison'] for r in receipts.values() if r.get('comparison') and
              r['comparison'] not in local and r['comparison'] in known}

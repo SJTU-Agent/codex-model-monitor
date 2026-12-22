@@ -71,10 +71,12 @@ class Web(http.server.BaseHTTPRequestHandler):
         global engine,hits,last,cached,next_check
         u=urllib.parse.urlsplit(self.path)
         if self.headers.get('Host')!=origin[7:] or self.headers.get('Origin',origin)!=origin or self.client_address[0]!='127.0.0.1':return self.send(403)
-        files={'/':('index.html','text/html'),'/screen.css':('screen.css','text/css'),'/ui.js':('ui.js','text/javascript'),'/mark.svg':('mark.svg','image/svg+xml')}
+        files={'/':('index.html','text/html'),'/screen.css':('screen.css','text/css'),'/ui.js':('ui.js','text/javascript'),'/mark.svg':('mark.svg','image/svg+xml'),
+               '/checks.js':('checks.js','text/javascript'),'/modeltrace-core.mjs':('modeltrace-core.mjs','text/javascript'),
+               '/modeltrace-bank.json':('modeltrace-bank.json','application/json')}
         if u.path in files:
             name,typ=files[u.path];return self.send(200,(base/name).read_bytes(),typ+'; charset=utf-8')
-        if u.path not in ('/api/live','/api/coverage','/api/shortcut','/api/choices'):return self.send(404)
+        if u.path not in ('/api/live','/api/coverage','/api/shortcut','/api/choices','/api/changes'):return self.send(404)
         if self.headers.get('Sec-Fetch-Site','same-origin')!='same-origin':return self.send(403)
         if u.path=='/api/shortcut':
             if u.query:return self.send(403)
@@ -95,7 +97,9 @@ class Web(http.server.BaseHTTPRequestHandler):
             with gate:
                 if engine is None:engine=Reader(Path.home()/'.codex',key.encode(),cfg['thread'])
                 last=time.monotonic()
-                if u.path=='/api/choices':
+                if u.path=='/api/changes':
+                    snapshot=engine.recent_changes(q('thread'))
+                elif u.path=='/api/choices':
                     engine.metadata(time.time(),force=True)
                     # Do not return a previous conversation's data when the focused
                     # window cannot be matched. Present only selectable labels.

@@ -1,5 +1,6 @@
 """Exercise file layout in private temp folders. Do not start any GUI helpers."""
 from pathlib import Path
+import hashlib
 import json
 import plistlib
 import tempfile
@@ -44,6 +45,19 @@ class Package(unittest.TestCase):
         def fail(_):raise RuntimeError('mock compiler failed')
         with self.assertRaises(RuntimeError):manage.fresh(self.stage,native=fail)
         self.assertFalse(self.stage.exists())
+
+    def test_offline_modeltrace_and_attributions(self):
+        manage.fresh(self.stage, native=lambda _:None)
+        for key in ('is-gpt-nerfed','codex-monitor','modeltrace','codex-routing-detector'):
+            notice=(self.stage/'licenses'/(key+'.txt')).read_text()
+            self.assertIn('Permission is hereby granted',notice)
+            self.assertIn('Copyright',notice)
+        # Verify the same unmodified upstream files in the package, not only the source tree.
+        for name,oid in [('core.mjs','b805da6a1ec0885ccc1cb792a8fbb606dcd0ea85'),
+                         ('bank.json','5f5109f6f265f2278ba6eddd2b2e9822457429aa')]:
+            data=(self.stage/'inside'/('modeltrace-'+name)).read_bytes()
+            self.assertEqual(hashlib.sha1(b'blob %d\0'%len(data)+data).hexdigest(),oid)
+        self.assertEqual(len(json.loads(data)['models']),23)
 
     def test_scoped_operations(self):
         manage.fresh(self.stage,native=lambda _:None)

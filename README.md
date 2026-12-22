@@ -1,138 +1,146 @@
+<p align="center">
+  <img src="docs/assets/overview.svg" width="100%" alt="Codex Model Monitor。示例中三次请求都选择 Model A，服务端依次回报 A、B、A。">
+</p>
+
 <div align="center">
 
-<img src="runtime/inside/mark.svg" width="52" alt="">
+**在 Codex 里按 <kbd>⌥</kbd> + <kbd>M</kbd>，核对每次请求选了什么、发了什么、服务端回报了什么。**
 
-# Codex Model Monitor
-
-**你选了哪个模型，客户端请求了哪个模型，服务端又回报了什么？**
-
-在 macOS 的 Codex 对话旁，逐条核对模型、推理档位和上下文变化。主对话与子代理分开展示。
-
-[离线体验](#try)　·　[安装](#install)　·　[读懂面板](#read)　·　[同名模型能查到什么](docs/evidence.md)　·　[指纹实验](research/README.md)
+[**下载 ZIP**](https://github.com/San-Y108/codex-model-monitor/archive/refs/heads/main.zip)　·　[安装到 Mac](#install)　·　[读懂结果](#read)　·　[数据与隐私](#privacy)　·　[English](#english)
 
 </div>
+
+一次回答可能先读文件、再跑测试、最后写出结论。如果三次请求都选择 A，服务端依次回报 A、B、A，只看最后一条就会漏掉中间的 B。**输入框旁显示最新请求，右栏保留整轮记录。** 子代理沿分支单独查看，后台任务另列。
+
+> [!IMPORTANT]
+> **先看兼容性。** 实时面板目前适配 Apple Silicon Mac 上构建号为 **46709** 的 Codex 桌面应用。其他版本可以先试离线演示。工具能核对服务端声明，无法验证隐藏权重、实际算力上限或回答质量。
+
+<a id="try"></a>
+## 先试一下，双击即可
+
+1. [下载源码压缩包](https://github.com/San-Y108/codex-model-monitor/archive/refs/heads/main.zip)，解压后双击根目录的 **`demo.html`**。演示只使用模拟数据，不读本机对话。
+2. 点击 **本轮检测**，找到第 2 条回报。对比上方的「最新请求」，看中途切换如何保留下来。
+3. 选择 **代码审查** 分支，点击「所属主对话」返回。切到「文档整理」，再看缺少回报时的状态。
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/badge-dark.png">
-    <img src="docs/assets/badge-light.png" width="420" alt="模拟的输入框旁标签，显示主对话与三个活动分支各自的状态">
+    <img src="docs/assets/badge-light.png" width="455" alt="模拟的输入框标签。主对话和三个子代理分别显示型号与状态。">
   </picture>
+  <br><sub>输入框旁的简版标签。活动分支完成后自动收起，仍可在右栏回看。</sub>
 </p>
 
-> [!IMPORTANT]
-> 这是独立开发的本机诊断工具。它可以核对服务端明确返回的字段，无法验证隐藏权重、实际计算预算或每条回答的质量。缺少证据时保留未知。监控不会换模、重发请求、拦截工具或停止对话。
-
-## 一轮对话，可能有多次模型请求
-
-假设你选了 Model A。Codex 先读代码，再调用工具，最后写出结论。三次响应依次声明 A、B、A。只看最后一次，会漏掉中间的 B。只看账号的模型用量，又不知道 B 属于主对话、子代理还是后台任务。
-
-下面是这个例子的两种视图。**图中所有模型、任务和回报均为模拟数据。**
-
 <table>
+<tr><th width="50%">主对话 · 找到中途变化</th><th width="50%">子代理 · 核对所属主轮</th></tr>
 <tr>
-<th width="50%">主对话 · 查看一轮内的 A → B → A</th>
-<th width="50%">子代理 · 单独查看代码审查分支</th>
-</tr>
-<tr>
-<td valign="top"><img src="docs/assets/conversation.png" alt="浅色右栏，主轮三条请求中第二条的回报来自较低档型号，最后一条名称一致"></td>
-<td valign="top"><img src="docs/assets/subagent.png" alt="深色右栏，当前选中代码审查子代理，可回到其所属的主对话轮次"></td>
+<td align="center" valign="top"><img width="322" src="docs/assets/conversation.png" alt="浅色面板，最新请求为 A，本轮第 2 条曾回报较低档型号 B。"></td>
+<td align="center" valign="top"><img width="322" src="docs/assets/subagent.png" alt="深色面板，单独查看代码审查子代理的请求与回报。"></td>
 </tr>
 </table>
 
-- **输入框旁**只显示最新请求。新请求发出后清空旧回报。子代理结束即收起，右栏仍可查看历史分支。
-- **按 <kbd>⌥</kbd> + <kbd>M</kbd>** 打开当前对话的右栏，不需要发送消息。换一条对话后再按一次。窗口信息无法唯一定位时会显示选择列表。
-- **点开任意一条请求**，检查模型名、回报来源、推理用量和可用参数。上轮选 A、这轮改选 B 时，两轮各用自己的配置。
-- **点「推理与上下文」**，查看推理档位差异、上下文窗口、压缩次数和未完成原因。即使没有服务端回报，仍能看到已有的本地计量。[查看示例](docs/assets/resources.png)
+全部截图都来自模拟数据。[查看推理与上下文面板](docs/assets/resources.png) · [了解四项开源集成](docs/integrations.md)
 
-<a id="try"></a>
-## 先体验，再决定是否安装
+<a id="install"></a>
+## 安装到 Mac
 
-只需 Python 3.11+。演示直接使用项目的面板代码和模拟数据，不读本机对话，不连接模型，也不启动后台服务。
+需要 **Apple Silicon、Xcode Command Line Tools、Homebrew Python 3.11+**，以及已产生本地对话记录的默认 `~/.codex` 目录。安装器仅支持全新安装，会保留已有的 `~/.codex/model-guard`。
+
+### 1　确认桌面版本
+
+在终端运行以下命令。前三项应分别显示 `com.openai.codex`、`46709` 和 Python 3.11 或更高版本。最后一项应返回开发工具路径。
+
+```sh
+plutil -extract CFBundleIdentifier raw /Applications/ChatGPT.app/Contents/Info.plist
+plutil -extract CFBundleVersion raw /Applications/ChatGPT.app/Contents/Info.plist
+/opt/homebrew/bin/python3 --version
+xcode-select -p
+```
+
+### 2　启动本地面板
+
+已下载 ZIP 的用户，在解压后的目录打开终端，跳过前两行。建议先阅读[安装器](tools/manage.py)和[权限说明](docs/install.md)。
 
 ```sh
 git clone https://github.com/San-Y108/codex-model-monitor.git
 cd codex-model-monitor
-python3 -I -S -B tools/demo.py
-open build/demo.html
-```
-
-试着点右侧「代码审查」，再点「所属主对话」，展开第 2 条请求。也可以切到「文档整理」，看缺少回报时面板会显示什么。其他系统可用浏览器打开生成的 HTML 文件。
-
-<a id="install"></a>
-## 在 Mac 上接入实际对话
-
-**当前适配范围很窄。** 本版面向 Apple Silicon Mac、默认的 `~/.codex` 数据目录、`/opt/homebrew/bin/python3` 和构建号 **46709** 的桌面应用。应用路径与标识须同时匹配。不符合时可用离线演示，安装器会拒绝未适配的构建。
-
-先阅读 [安装、权限与回退](docs/install.md)。下面的命令用于**全新安装**，不覆盖已有的 `~/.codex/model-guard`，也不修改 Codex 配置文件。
-
-```sh
 make test
 make install
 make start
 make status
 ```
 
-| 需要看到的内容 | 接入方法 | 何时生效 |
-| --- | --- | --- |
-| 本地轮次、分支、推理用量、压缩事件 | `make start` 后按 <kbd>⌥</kbd> + <kbd>M</kbd> | 已有的本地会话可直接读取 |
-| 每次发送、重试、子代理启动 | 按[说明](docs/install.md#hooks)选装事件钩子 | 仅记录启用后的事件 |
-| WebSocket / SSE 返回的型号与推理参数 | 阅读[诊断范围](docs/install.md#diagnostics)后执行 `make enable` | 下次完全退出应用并从原图标启动后，尝试接收新事件 |
+回到 Codex，打开一条本地对话，按 **⌥M**。如果有重名对话，或没有授予辅助功能权限，从列表中选择即可。换对话后再按一次。此时可以查看已有轮次、分支和本地计量。
 
-增强诊断默认关闭。它使用当前图形登录会话的 `CODEX_CLI_PATH`，可影响同一用户后来启动并读取该变量的程序。仅关闭窗口无法重建连接。重新登录 macOS 后需重新启动监控，并按需启用诊断。
+### 3　按需接入服务端回报
 
-<a id="read"></a>
-## 如何读一条判定
+> [!NOTE]
+> 增强诊断默认关闭。它为当前 macOS 图形登录会话设置 `CODEX_CLI_PATH`，其他读取此变量的新进程也可能继承该设置。请先阅读[接入范围、日志影响与回退](docs/install.md#diagnostics)。
 
-先点右栏的「已配对」。假如显示 **2 / 3**，表示 3 条可归属的计量中，只有 2 条找到了相同响应编号的有效型号声明。第 3 条仍然未知。配对率不代表降级率。
-
-| 显示 | 可以确认的事实 | 还不能确认的事 |
-| --- | --- | --- |
-| 诊断未连接 / 等首个事件 | 采集器尚未在线，或已经在线但尚未读到事件 | 是否改派 |
-| 用途未核实 | 本轮有压缩尝试，无法区分这条响应的用途 | 该响应属于对话采样还是独立压缩 |
-| 未回报 | 这条请求没有可唯一配对的有效型号声明 | 服务端是否省略了字段，或本机是否漏采 |
-| 名称一致 · 降级未知 | 请求名与响应声明相同 | 权重、量化精度、计算预算是否一致 |
-| 型号不同 · 降级未知 | 名称确有不同，目录缺少可比档位 | 是别名、快照、换模，还是能力下降 |
-| 降智到 B | 选择 A，完成响应声明 B，且本机型号目录明确区分了二者的档位 | 谁引发了切换，以及具体答案的质量 |
-| 回报推理档较低 | 同型号响应回报的可比档位低于该分支设置 | 后台用了多少计算资源 |
-| 达到生成上限 / 推理时间已到 | 该响应明确报告相应的未完成原因 | 是谁设置了限制，整轮是否已由后续响应完成 |
-
-只有出现能证明档位下降的独立信号，才有依据显示目标未知的「已降智」。本版没有找到这样的通用字段，因而不会用文风、延迟或零推理用量触发该结论。
-
-## 同名也可能有变化
-
-一次回答变差，可能涉及推理设置、可用的历史信息、工具、输出限制，或模型更新。点击「推理与上下文」，可以沿着这些线索检查。
-
-1. 对比同一分支的本地设置与完成响应里的 `reasoning.effort`。遇到无法排序的模式，保留原名。
-2. 对比相邻同名响应的执行模式、推理项可见范围和输出上限。查看本轮是否发生过上下文压缩。
-3. 查找明确的中止原因。追加指令可以正常接续，和推理超时分开显示。
-
-**为什么不靠文风直接认模型？** 在本项目的公开编程回答实验中，连续两次文风偏离的规则在换来源时只检出 8 / 80 组。保持来源相同、只换任务要求，反而触发了 17 / 80 组。当前默认不发行为警报。[实验设计、负对照与漏检](research/README.md) · [官方资料与项目对照](docs/evidence.md)
-
-## 数据路径和隐私
-
-```mermaid
-flowchart LR
-    A["轮次配置与父子关系"] --> D["按主轮与分支归属"]
-    B["本机用量与发送记录"] --> D
-    D --> E["按响应编号核对"]
-    C["可选的 WS / SSE 诊断"] --> E
-    E --> F["最新标签与逐条记录"]
-    G["终答的本地文字特征"] --> H["单独展示验证状态"]
+```sh
+make enable
+make status
 ```
 
-- 面板只绑定本机回环地址。快捷键使用一次性入口，普通监控不发探测题，不需要额外 API Key。
-- 读入的本地数据可能包含对话标题、正文和工具结果。行为分析在本机处理用户问题与最终答案。增强诊断的原始事件可能短暂包含正文，写入监控库时只保存受限字段和本机代号。
-- 请勿公开你的监控目录、启动链接、诊断流或真实截图。桌面应用自身的历史记录与日志由应用独立管理。详见[隐私和清理](docs/install.md#privacy)。
+保存工作后，等方便时用 **⌘Q** 完全退出 Codex，再从原图标打开。正常使用后按 **⌥M → 本轮检测**。看到「WebSocket 已收到事件」或「SSE 已收到事件」后，还要看**已配对数量**，才能知道这轮有没有取得服务端型号。
 
-## 开发与核验
+重新登录 macOS 后需要再次执行 `make start`，按需执行 `make enable`。如需记录发送尝试、重试和压缩归属，可[选装事件钩子](docs/install.md#hooks)。安装器不会自动修改 Codex 配置。
 
-| 路径 | 用途 |
+<a id="read"></a>
+## 如何判断一次变化
+
+先看**所属主轮**，再看**客户端请求**和**完成响应**。每轮独立取当时的选择。子代理按发起它的主轮核对，后续手动换模不改变旧轮的判断。
+
+| 面板显示 | 可以确认什么 |
 | --- | --- |
-| [runtime/evidence.py](runtime/evidence.py) · [reader.py](runtime/inside/reader.py) | 证据合并、父子归属、异常判定 |
-| [desktop](runtime/desktop) · [auto](auto) | 诊断字段提取、原图标接入与普通启动回退 |
-| [inside](runtime/inside) · [compact](runtime/compact) · [hotkey](hotkey) | 右栏、输入框旁标签、快捷键 |
-| [tests](tests) · [research](research/README.md) | 构造数据回归测试与公开数据实验 |
+| **已配对 2 / 3** | 三条可归属计量中，两条有匹配的完成响应型号。剩余一条未知。 |
+| **未回报 / 用途未核实** | 缺少有效回报，或暂时无法排除压缩请求。展开对应行查看原因。 |
+| **分支设置不同** | 子代理与所属主轮的本地型号或推理档位不同。 |
+| **名称一致 · 降级未知** | 客户端请求与服务端声明同名。底层引擎和计算预算仍未知。 |
+| **型号不同 · 降级未知** | 名称有差异，现有证据不足以判断能力方向。 |
+| **降智到 B** | 完成响应声明 B，本机目录明确把所选型号列为最高能力档、B 列为适用于较简单任务的型号。若发送前已经换名，详情会注明。 |
+| **回报推理档较低** | 同型号、可比的推理档回报低于该分支设置。实际消耗和内部上限分开看。 |
 
-`make test` 运行离线 Python 测试。macOS 上可用 `make build` 只编译，用 `make test-ui` 验证面板与快捷键。依赖和测试范围见[开发说明](docs/install.md#verify)。
+### 同名时还能查什么？
 
-报告问题时，提供应用构建号、面板状态、配对数量和脱敏后的复现步骤即可。请用 Model A / Model B 代替真实会话信息。
+- **模型变化。** 如果服务端明确给出 `model_changed`，并且能核实对应的历史响应，面板会提示变化。诊断返回 `unavailable` 时保留未知。
+- **推理条件。** 「推理与上下文」展示可见的执行模式、推理用量、历史压缩、输出上限和中止原因。单次用量为零、回答变快、文风改变都不会直接触发降级判定。
+- **离线指纹。** 已安装的面板可用 ModelTrace 对三份已有的指定数字题回答做本机比对。评分只适用于那些样本，不能反推另一条聊天的模型。普通监控不发测试题。
+
+[逐条判定规则与官方资料](docs/evidence.md) · [开源组件、版本与许可](docs/integrations.md) · [文风检测的误报与漏检实验](research/README.md)
+
+<a id="privacy"></a>
+## 数据与隐私
+
+面板只监听 `127.0.0.1`。快捷键与配套技能使用一次性入口。监控不需要额外 API Key，不会给对话添加提示词、切换模型、重发请求或中断任务。
+
+工具会在本机读取对话标题、轮次和必要的消息内容。增强诊断处理的原始事件可能短暂包含正文，写入监控数据库的内容限于选定的诊断字段与本机代号。**不要上传监控目录、面板链接、原始日志或未经遮挡的真实截图。**
+
+| 操作 | 命令 |
+| --- | --- |
+| 查看状态 | `make status` |
+| 撤销后续启动的增强诊断 | `make disable` |
+| 停用面板、快捷键及标签 | `make stop` |
+| 停用后归档安装目录，保留私有备份 | `make archive` |
+
+已经接入的进程会运行到应用正常退出。手工添加的钩子须单独移除。[数据位置、保留期限和卸载步骤](docs/install.md#privacy)
+
+<details>
+<summary><strong>开发与验证</strong></summary>
+
+| 命令 | 用途 |
+| --- | --- |
+| `make test` | 用临时数据库和模拟流验证归属、回报合并、异常判断与打包 |
+| `make build` | 在 macOS 编译原生组件，不安装或接管现有客户端 |
+| `make demo` | 从当前面板生成 `build/demo.html`。发布前执行 `cp build/demo.html demo.html` 同步随包演示 |
+| `make test-ui` | 核对面板、快捷键、一次性授权、离线演示和页面网络请求 |
+
+[开发环境](docs/install.md#verify) · [采集器](runtime/desktop/desktop_observe.py) · [响应配对](runtime/evidence.py) · [本轮检测](runtime/passive.py) · [界面](runtime/inside)
+
+</details>
+
+<a id="english"></a>
+## English
+
+**Codex Model Monitor** is an independent local diagnostic tool for macOS. Press **Option + M** in Codex to compare the selected model, client requests and server-reported names across a turn and its subagents. Matching names cannot certify model weights or hidden compute budgets.
+
+[Download the ZIP](https://github.com/San-Y108/codex-model-monitor/archive/refs/heads/main.zip), extract it and open **`demo.html`** in a browser for an offline tour with synthetic data. Live integration currently targets **Apple Silicon, desktop build 46709**. Review the [installation and rollback guide](docs/install.md) before enabling diagnostics.

@@ -65,6 +65,17 @@ timeout = 5
 
 按 [Codex 钩子说明](https://learn.chatgpt.com/docs/hooks) 在 CLI 里使用 `/hooks` 检查并信任你已审阅的定义。避免在多个位置重复注册。钩子进程有启动开销，不执行模型请求，也不向对话输出任何指令。它记录的型号属于客户端。代码能处理可选的 `PostModelRequest`，示例没有启用它，部分失败尝试可能无法和响应配对。
 
+长对话如果经常出现「用途未核实」，可在支持该事件的客户端选装异步结束记录。它用 [PostModelRequest 的响应编号与请求种类](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/hooks/src/events/model_request.rs) 区分采样和压缩。这里的型号沿用[请求侧信息](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/core/src/hook_runtime/sampling.rs#L79-L111)，不能代替服务端完成事件。它无法补回旧请求的编号。安装器不改动现有钩子或信任设置。
+
+```toml
+[[hooks.PostModelRequest]]
+[[hooks.PostModelRequest.hooks]]
+type = "command"
+command = '/opt/homebrew/bin/python3 -I -S -B "$HOME/.codex/model-guard/guard.py"'
+timeout = 5
+async = true
+```
+
 <a id="diagnostics"></a>
 ## 第三步，可选的服务端响应诊断
 
@@ -90,7 +101,9 @@ make status
 
 ## 附加入口
 
-习惯在对话中使用技能时，可将 [skills/model-monitor](../skills/model-monitor) 复制到个人技能目录的同名子目录。保留原有版本，确认环境支持 `open_in_codex` 后再使用。技能路径使用独立的本机授权入口。平时用快捷键即可。
+用快捷键打开已安装的面板，点「本轮检测」可查看本地设置、响应配对和推理用量。点「回看设置与分支」只查询当前对话及其分支。点「离线指纹比对」可手动比对已有的数字测试回答。四个开源组件的本地版本和许可随安装程序一起复制，无需安装其他插件或连接外部服务。[集成说明](integrations.md)
+
+习惯在对话中使用技能时，可将 [skills/model-monitor](../skills/model-monitor) 复制到个人技能目录的同名子目录。保留原有版本，确认环境支持 `open_in_codex` 后再使用。技能和快捷键共享一次性授权机制。升级时请同时更新技能中的脚本与说明。平时用快捷键即可。
 
 <a id="privacy"></a>
 ## 隐私、停用和迁移

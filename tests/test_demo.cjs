@@ -10,7 +10,16 @@ const {pathToFileURL}=require('node:url'), path=require('node:path');
   p.setDefaultTimeout(15000);
   p.on('pageerror',e=>errors.push(e.message));
   p.on('request',r=>{if(!r.url().startsWith('file:'))external.push(r.url())});
-  await p.goto(pathToFileURL(path.join(__dirname,'../build/demo.html')).href);
+  const demo=path.join(__dirname,'../demo.html');
+  const fs=require('node:fs');
+  assert(fs.readFileSync(demo).equals(fs.readFileSync(path.join(__dirname,'../build/demo.html'))),
+    'Refresh the bundled demo with make demo && cp build/demo.html demo.html');
+  await p.goto(pathToFileURL(demo).href);
+  await p.locator('#status').filter({hasText:'离线'}).waitFor();
+  await p.locator('#checkNow').click();
+  assert.match(await p.locator('#drawBody').innerText(),/第 2 条/);
+  assert.equal(await p.locator('[data-check=fingerprint]').count(),0);
+  await p.locator('#close').click();
   await p.locator('#resources').click();
   assert.match(await p.locator('#drawBody').innerText(),/本轮上下文/);
   await p.locator('#close').click();

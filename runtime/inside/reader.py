@@ -4,7 +4,7 @@ from datetime import datetime
 from collections import Counter,OrderedDict,defaultdict
 import hashlib,sqlite3,json,time,re,os,threading,sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-import behavior, evidence as ev
+import behavior, evidence as ev, passive
 COLUMNS="thread_id,turn_id,rollout_ordinal,root_turn_id,status,started_at,completed_at,rollout_byte_offset,rollout_end_byte_offset,first_user_item_id,final_agent_item_id"
 SCHEDULED={'automation_heartbeat_scheduled','automation','heartbeat','memory','memory_consolidation'}
 TOOL_PREFIXES=tuple(('"'+name+'"').encode() for name in ev.SAMPLE_TOOLS)
@@ -43,6 +43,7 @@ class Roll:
         self.inode=stat.st_ino;self.pos=self.start=start;self.events={};self.signals=set()
         self.key=key;self.tool_refs=Counter()
         self.window=None;self.compactions=set();self.efforts=set();self.contexts=set()
+        self.before=None
         self.trigger='';self.root_id='';self.active='';self.context='';self.effort='';self.start_time=0;self.server={};self.lost=False
     def consume(self,path,stat,t,u,start,end):
         end=min(end or stat.st_size,stat.st_size)
@@ -72,7 +73,7 @@ class Roll:
             return
         if b'"token_usage_record"' not in head and b'"turn_context"' not in head:
             if b'"event_msg"' not in head:return
-            if not any(k in l[:300] for k in (b'"task_started"',b'"model_reroute"',b'"model_rerouted"',b'"task_complete"',b'"turn_aborted"')):
+            if not any(k in l[:300] for k in (b'"task_started"',b'"thread_settings_applied"',b'"model_reroute"',b'"model_rerouted"',b'"task_complete"',b'"turn_aborted"')):
                 if b'"item_completed"' not in l[:300] or b'"ContextCompaction"' not in l[:1024]:return
         try:x=json.loads(l)
         except (ValueError,UnicodeError):return
@@ -88,6 +89,9 @@ class Roll:
                     if type(window) is int and 0<window<=1_000_000_000:self.window=window
                     self.trigger=model(info.get('turn_trigger'))
                     self.root_id=p.get('root_turn_id') or info.get('root_turn_id') or ''
+            elif (name=='thread_settings_applied' and not self.context and self.active==u
+                  and p.get('thread_id')==t and p.get('turn_id',u)==u):
+                self.before=passive.applied_snapshot(p)
             elif name=='item_completed' and p.get('turn_id')==u:
                 item=p.get('item')
                 if isinstance(item,dict) and item.get('type')=='ContextCompaction':
@@ -112,14 +116,8 @@ class Roll:
         # In-process deduplication only. Never emit raw response, thread or turn IDs.
         usage=p.get('usage') or {}
         if not isinstance(usage,dict):return
-        def count(k):
-            v=usage.get(k)
-            return v if type(v)==int and v>=0 else None
-        row=dict(at=clock(x.get('timestamp')),client=model(p.get('model')),inp=count('input_tokens'),out=count('output_tokens'),reason=count('reasoning_output_tokens'),cached=count('cached_input_tokens'))
-        if rid in self.events and (self.events[rid].get('conflict') or self.events[rid]['client']!=row['client']):row['client']='';row['conflict']=True
-        if rid in self.events:
-            row['at']=self.events[rid]['at']
-        self.events[rid]=row
+        row=dict(at=clock(x.get('timestamp')),client=model(p.get('model')),**passive.normalize_usage(usage))
+        passive.put_event(self.events,rid,row)
 
 def feature_pair(path,turn,meta,role,version,history=None,agent_path='',parent_path=''):
     """Use exact projection IDs. Never copy other messages or tool values to disk."""
@@ -175,7 +173,7 @@ def is_back(meta,source,role=''):
     return (role=='memory' or source in ('automation','guardian_review','realtime_voice','voice_chat') or
             (meta and (meta.trigger in SCHEDULED or meta.trigger.startswith("automation_"))))
 
-def assemble(events,reports,key,selected,tid,seen,catalog,background=False,attempts=(),final_item=None,effort='',prior_ok=None,tool_refs=None):
+def assemble(events,reports,key,selected,tid,seen,catalog,background=False,attempts=(),final_item=None,effort='',prior_ok=None,tool_refs=None,trace=None):
     # The hook's model is client-side only. A post hook can add an attempt
     # number; it never contributes a server model name.
     by_tag=defaultdict(list)
@@ -195,7 +193,7 @@ def assemble(events,reports,key,selected,tid,seen,catalog,background=False,attem
             if a['status'] in ('failed','cancelled'):row['incomplete']=True
             row['attempt']=a['attempt']
         inputs[rid]=row
-    out=ev.join_rows(reports,key,inputs,selected,tid,seen,prior_ok)
+    out=ev.join_rows(reports,key,inputs,selected,tid,seen,prior_ok,trace)
     mid=ev.ref(key,'message',final_item)
     matching=[x for x in out if mid and mid in x.get('_outputs',())]
     if len(matching)==1 and not any(matching[0].get(k) for k in ('conflict','warmup','compaction','incomplete','background')):
@@ -310,6 +308,7 @@ class Reader:
         except OSError:self.join=None
         self.profiles=behavior.Profiles(self.base)
         self.catalog=ev.catalog(home);self.processed=OrderedDict();self.headers=OrderedDict()
+        self.hidden=passive.hidden_models(home)
         self.segments=OrderedDict();self.parts={};self.segment_time=0
         self.known=OrderedDict();self.knownAt={};self.versions={};self.summary={};self.catalogAt=time.time()
     def ref(self,i):return hashlib.blake2s(i.encode(),key=self.key[:32],digest_size=10).hexdigest() if i else ''
@@ -326,7 +325,8 @@ class Reader:
         if not rs:
             self.names={};self.byref={};return
         self.names={x['id']:dict(x) for x in rs}
-        if now-self.catalogAt>900:self.catalog=ev.catalog(self.home);self.catalogAt=now
+        if now-self.catalogAt>900:
+            self.catalog=ev.catalog(self.home);self.hidden=passive.hidden_models(self.home);self.catalogAt=now
         self.closed=set(k['child_thread_id'] for k in self.rows(self.s,"select child_thread_id from thread_spawn_edges where status='closed'"))
         self.edges={x['child_thread_id']:x['parent_thread_id'] for x in self.rows(self.s,'select * from thread_spawn_edges') if x['parent_thread_id'] in self.names and x['child_thread_id'] in self.names}
         self.byref={self.ref(t):t for t in self.names}
@@ -365,19 +365,50 @@ class Reader:
             while len(self.cache)>65:self.cache.popitem(last=False)
             return r
         except OSError:return None
+    def log_batch(self,sql,bindings):
+        # Limit the peak size of a single poll even for token-rich traces.
+        if self.l is None:return [],False
+        rows=[];size=0
+        try:
+            cursor=self.l.execute(sql,bindings)
+            try:
+                for row in cursor:
+                    rows.append(row);size+=len(row['tag'] or '')
+                    if size>8*1024*1024 or len(rows)>=512:return rows,True
+            finally:cursor.close()
+        except sqlite3.Error:self.dirty=True
+        return rows,False
     def logs(self,t,turn):
         u=turn['turn_id'];key=(t,u)
-        v=self.timing.setdefault(key,dict(cursor=0,starts=[],signals=set(),transport='',client=''))
+        v=self.timing.setdefault(key,dict(cursor=0,starts=[],signals=set(),transport='',client='',
+                                          trace={},steps=Counter(),malformed=0))
         if len(self.timing)>180:self.timing.pop(next(iter(self.timing)))
         if v.get('done'):return v
         start=max(0,(turn['started_at'] or 0)-1);end=(turn['completed_at'] or time.time())+2
-        rows=self.rows(self.l,"""select id,ts+ts_nanos/1000000000.0 as instant,target,substr(feedback_log_body,1,3600) as tag
+        rows,v['partial']=self.log_batch("""select id,ts+ts_nanos/1000000000.0 as instant,target,
+          case when target in ('tungstenite::protocol','codex_api::sse::responses')
+            then feedback_log_body else substr(feedback_log_body,1,4800) end as tag
           from logs where thread_id=? and ts>=? and ts<=? and id>? and
-          ((target='feedback_tags' and instr(feedback_log_body,'endpoint="/responses"')>0 and instr(feedback_log_body,'websocket.warmup=true')=0)
-           or (target='codex_core::session' and instr(feedback_log_body,'server reported model ')>0))
-          and instr(feedback_log_body,?)>0 order by id""",(t,start,end,v['cursor'],u))
+          (((target='feedback_tags' and instr(feedback_log_body,'endpoint="/responses"')>0 and instr(feedback_log_body,'websocket.warmup=true')=0)
+           or (target='codex_core::session' and instr(feedback_log_body,'server reported model ')>0)
+           or (target='codex_core::stream_events_utils' and instr(feedback_log_body,'codex.request.reasoning_effort=')>0))
+            and instr(feedback_log_body,?)>0
+           or (target in ('tungstenite::protocol','codex_api::sse::responses') and length(feedback_log_body)<=2000000
+              and (instr(feedback_log_body,'Received message ')>0 or instr(feedback_log_body,'SSE event: ')>0)
+              and (instr(feedback_log_body,'response.completed')>0 or instr(feedback_log_body,'response.created')>0
+                or instr(feedback_log_body,'response.in_progress')>0 or instr(feedback_log_body,'response.failed')>0
+                or instr(feedback_log_body,'response.incomplete')>0)))
+           order by id limit 512""",(t,start,end,v['cursor'],u))
         for row in rows:
             v['cursor']=row['id'];s=row['tag'] or ''
+            if row['target']=='codex_core::stream_events_utils':
+                step=passive.step_effort(s,t,u)
+                if step:v['steps'][step]+=1
+                continue
+            if row['target'] in ('tungstenite::protocol','codex_api::sse::responses'):
+                try:passive.observe_record(v['trace'],s,row['target'],row['instant'],self.join,t,u)
+                except (ValueError,AttributeError,TypeError,RecursionError,KeyError):v['malformed']+=1
+                continue
             turns=set(re.findall(r'(?<![\w.])(?:turn_id|turn\.id)="?([A-Za-z0-9_-]+)',s))
             if turns!={u}:continue
             if row['target']=='feedback_tags':
@@ -388,7 +419,7 @@ class Reader:
             else:
                 match=re.search(r'server reported model ([\w./:+@-]+) (?:while requested model was ([\w./:+@-]+)|\(matches requested model\))\s*$',s)
                 if match and model(match[1]):v['signals'].add((model(match[2]) or model(match[1]),model(match[1]),'log'))
-        if turn['completed_at'] and time.time()-turn['completed_at']>8 and not self.dirty:v['done']=True
+        if turn['completed_at'] and time.time()-turn['completed_at']>8 and not self.dirty and not v['partial']:v['done']=True
         return v
 
     def channel(self,now):
@@ -559,6 +590,60 @@ class Reader:
             val.update(eligible=True,comparable=streak)
             val['why']='已在本机提取本轮特征。最近最多三轮中有 '+str(streak)+' 份连续可比回答，缺少独立校准参照，不能据此判断引擎。'
         return val
+    def changes(self,t,z,roll,prev,older,ancestor):
+        state=roll.before if roll else None
+        if state is None and prev is not None and older:
+            a=self.segment(t,z)
+            if a and a==self.segment(t,prev):
+                state=passive.before_turn(a,prev['rollout_end_byte_offset'],z['rollout_byte_offset'],t)
+        return (passive.scan_turn(roll,older,state,self.hidden)
+                +passive.branch_differences(roll,ancestor))
+
+    def recent_changes(self,which):
+        """Bounded, on-demand settings review. No unscoped full-transcript scan."""
+        with self.lock:
+            self.dirty=False
+            self.metadata(time.time(),force=True)
+            if not which or which not in self.byref:return {'problem':'对话不可用'}
+            root=self.root(self.byref[which])
+            branches=self.group(root)
+            result=dict(root=self.ref(root),main=0,children=0,paired=0,skipped=0,
+                        limited=len(branches)>25,findings=[])
+            limit=128
+            for t in branches[:25]:
+                count=min(limit,64)
+                if count<=0:
+                    result['limited']=True
+                    break
+                hist=self.rows(self.h,'select '+COLUMNS+' from thread_turns where thread_id=? order by rollout_ordinal desc limit ?',
+                               (t,count+1))
+                if len(hist)>count:result['limited']=True
+                for i,z in enumerate(hist[:count]):
+                    limit-=1
+                    m=self.info(t,z)
+                    if not m or not m.context or is_back(m,self.names[t]['thread_source']):
+                        result['skipped']+=1
+                        continue
+                    branch=t!=root
+                    result['children' if branch else 'main']+=1
+                    parent=None
+                    if branch:
+                        _,parent_turn=self.baseline(t,z,m)
+                        if parent_turn:
+                            parent=self.info(root,parent_turn)
+                            if is_back(parent,self.names[root]['thread_source']):parent=None
+                        if parent and parent.context:result['paired']+=1
+                    prev=hist[i+1] if i+1<len(hist) else None
+                    older=self.info(t,prev) if prev is not None else None
+                    if older and is_back(older,self.names[t]['thread_source']):older=None
+                    changes=self.changes(t,z,m,prev,older,parent)
+                    if not changes:continue
+                    result['findings'].append(dict(thread=self.ref(t),turn=self.ref(z['turn_id']),
+                        branch=branch,name=self.name(t) if branch else '主对话',
+                        start=z['started_at'],changes=changes))
+            result['findings'].sort(key=lambda item:item['start'],reverse=True)
+            if self.dirty:result['limited']=True
+            return result
     def turn_data(self,t,history,pos,hook,now):
         z=history[pos];u=z['turn_id']
         r=self.roll(t,z);v=self.logs(t,z)
@@ -582,7 +667,8 @@ class Reader:
                     old=self.roll(t,older);a,_=self.baseline(t,older,old)
                     self.remember(t,older,old,a,is_back(old,self.names[t]['thread_source']))
             item_refs=r.tool_refs if r and not r.lost else None
-            reqs=assemble(events,self.reports,self.join,expected,t,self.known,self.catalog,bg,attempts,final_item,stable_effort,self.prior_ok,item_refs)
+            reqs=assemble(events,self.reports,self.join,expected,t,self.known,self.catalog,bg,attempts,final_item,
+                          stable_effort,self.prior_ok,item_refs,None if v.get('partial') else v['trace'])
         except (sqlite3.Error,ValueError,KeyError,TypeError):
             self.dirty=True
             reqs=assemble(events,None,self.join,expected,t,self.known,self.catalog,bg,attempts,final_item)
@@ -644,8 +730,11 @@ class Reader:
                 if is_back(prior,self.names[t]['thread_source']):prior=None
         ancestor=self.info(self.root(t),parent) if parent is not None else None
         facts=diagnostics(r,reqs,prior,ancestor,bg) if not self.dirty else {}
+        changes=self.changes(t,z,r,history[pos+1] if prior else None,prior,ancestor) if r and not bg else []
+        checks=passive.assess(reqs,r,changes,v,signals,expected,attempts,bg,self.dirty or (r and r.lost))
+        if checks['state']=='branch':latest['branchDifference']=True
         return dict(turn=self.ref(u),client=own or request,expected=expected,effort=(r.effort if r else ''),
-            diagnostics=facts,rootEffort=(ancestor.effort if ancestor else ''),
+            diagnostics=facts,checks=checks,rootEffort=(ancestor.effort if ancestor else ''),
             background=bg,trigger=r.trigger if r else '',behavior=pred,latest=latest,reports=reports,
             finalRow=next((i+1 for i,q in enumerate(reqs) if q.get('finalLinked')),None),
             engines=engines,notes=sorted(notes),coverage=dict(linked=linked,total=len(valid),
@@ -747,7 +836,7 @@ class Reader:
             included.append(t)
         # Register the complete set of visible branches *before* classifying
         # either side of any duplicate response ID. A collision invalidates both.
-        if self.join and self.reports and len(included)>1:
+        if self.join and (self.reports or self.l) and len(included)>1:
             for t in included:
                 a=hist(t)
                 if not a:continue

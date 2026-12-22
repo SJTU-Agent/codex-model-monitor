@@ -3,8 +3,8 @@ from pathlib import Path
 import http.client as http,os,sys,sqlite3,time,json,secrets,hashlib,subprocess as sp,threading,concurrent.futures as cf,shutil,socket
 HERE=Path(__file__).resolve().parent
 W=HERE.parent
-sys.path[:0]=[str(HERE),str(W/'tests')]
-import route
+sys.path[:0]=[str(HERE),str(W/'tests'),str(W/'tools')]
+import route,manage
 from fixtures import Lab,A,B,reader
 os.umask(0o077)
 uuid='10000000-0000-0000-0000-000000000001'
@@ -16,10 +16,7 @@ def test():
     f=g.base/'inside';f.mkdir()
     k=g.base/'hotkey';k.mkdir()
     try:
-        for j in ('service.py','ui.js','index.html'):shutil.copy2(W/'runtime/inside'/j,f/j)
-        for j in ('reader.py','diagnosis.py','screen.css','mark.svg'):shutil.copy2(W/'runtime/inside'/j,f/j)
-        for j in ('evidence.py','behavior.py','profiles.json'):shutil.copy2(W/'runtime'/j,g.base/j)
-        shutil.copy2(HERE/'route.py',k/'route.py')
+        manage.copy_sources(g.base)
         listener=socket.socket();listener.bind(('127.0.0.1',0));port=listener.getsockname()[1]
         key=secrets.token_urlsafe(32)
         (f/'private.json').write_text(json.dumps(dict(port=port,key=key,thread=other)))
@@ -28,7 +25,7 @@ def test():
             g.thread(tid,name);g.turn(tid,'u'+str(i),[(tid,B if i==1 else A)],choice=B if i==1 else A,delta=i*10)
             g.frame(tid,B if i==1 else A)
         g.thread('child','本地分支',uuid)
-        g.turn('child','cu',[('cu',A)],root='u0',state='inProgress',delta=45)
+        g.turn('child','cu',[('cu',A)],root='u0',state='inProgress',delta=45,effort='medium')
         g.frame('cu',A)
         g.pre(other,'u1',m=B)
         def M(t,docs=(),ax=True):return {'title':t,'docs':list(docs),'access':ax}
@@ -95,6 +92,11 @@ def test():
         assert service.authorized(sid) and not service.authorized(service.session_key(time.time()-44000))
         assert not service.authorized(sid[:-1]+'x')
         assert call('/api/choices',{})[0]==403
+        assert call('/api/changes?thread='+ref,{})[0]==403
+        review=call('/api/changes?thread='+ref,{'X-Panel':sid})[1]
+        assert review['main']==review['paired']==1 and len(review['findings'])==1
+        assert review['findings'][0]['changes']==[dict(kind='branch_effort',before='high',after='medium')]
+        assert uuid not in json.dumps(review) and other not in json.dumps(review)
         counts=call('/api/choices',{'X-Panel':sid})[1]['roots']
         assert len(counts)==4 and all(set(q)=={'name','id','at','status'} for q in counts)
         snap=call('/api/live?thread='+ref,{'X-Panel':sid})[1]
@@ -107,7 +109,15 @@ def test():
         assert claim(old)[0]==403
         assert call('/private.json',{'X-Panel':sid})[0]==404
         print('isolated origin, authorization, one-time expiry and concurrent replay PASS',flush=True)
-        fixtures=dict(one=make(M('焦点对话')),two=make(M('较新后台工作')),child=make(M('本地分支')),
+        def skill_ticket():
+            link=sp.check_output([sys.executable,'-ISB',W/'skills/model-monitor/scripts/target.py'],
+                env=dict(HOME=str(g.home.parent),CODEX_THREAD_ID=uuid),text=True).strip()
+            prefix=f'http://127.0.0.1:{port}/?view=shortcut#hk.'
+            assert link.startswith(prefix) and len(link)==len(prefix)+43 and key not in link and uuid not in link
+            return link[len(prefix):]
+        test_token=skill_ticket()
+        assert claim(test_token)[1]['thread']==ref and claim(test_token)[0]==403
+        fixtures=dict(skill=skill_ticket(),offline=skill_ticket(),scoring=skill_ticket(),one=make(M('焦点对话')),two=make(M('较新后台工作')),child=make(M('本地分支')),
                       ambiguous=make(M('同名对话')),unknown=make(M('新对话')),noAX=make(M('',ax=False)),port=port,expected=ref,legacy=key)
         sp.run(['node',HERE/'test_panel.cjs'],env=orig,input=json.dumps(fixtures).encode(),timeout=35,check=True)
         server.shutdown();server.server_close()

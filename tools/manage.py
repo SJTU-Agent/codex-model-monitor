@@ -22,7 +22,10 @@ BUNDLE = Path('/Applications/ChatGPT.app/Contents')
 DOMAIN = 'gui/' + str(os.getuid())
 MARKER = '.codex-model-monitor'
 SOURCE = {
-    'runtime': ['guard.py', 'behavior.py', 'evidence.py', 'profiles.json',
+    'runtime': ['guard.py', 'behavior.py', 'evidence.py', 'profiles.json', 'passive.py', 'trace_codec.py',
+                'licenses/is-gpt-nerfed.txt', 'licenses/codex-monitor.txt',
+                'licenses/codex-routing-detector.txt', 'licenses/modeltrace.txt',
+                'inside/checks.js', 'inside/modeltrace-core.mjs', 'inside/modeltrace-bank.json',
                 'compact/mini.py', 'compact/control.py', 'desktop/codex',
                 'desktop/desktop_entry.py', 'desktop/desktop_observe.py',
                 'inside/service.py', 'inside/reader.py', 'inside/diagnosis.py',

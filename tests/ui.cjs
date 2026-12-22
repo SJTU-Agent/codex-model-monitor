@@ -20,12 +20,18 @@ fs.mkdirSync(path.join(dir,'build'),{recursive:true});
     assert.strictEqual(r.request().headers()['x-panel'],'dummy');
     if(failed)return r.fulfill({status:503,body:'{}'});
     const data=snapshot(url.searchParams.get('thread'),url.searchParams.get('round'),finish,pending);
-    if(mixed)data.diagnostics={window:128000,compactions:1,reasoning:null,usageSamples:0,samples:0,
-      zeros:0,effortSamples:0,unattributed:{samples:5,usageSamples:4,reasoning:39,zeros:1}};
+    if(mixed){
+     data.diagnostics={window:128000,compactions:1,reasoning:null,usageSamples:0,samples:0,
+       zeros:0,effortSamples:0,unattributed:{samples:5,usageSamples:4,reasoning:39,zeros:1}};
+     data.coverage={total:0,linked:0};data.checks.total=0;data.checks.usageModels=[];
+     data.latest={...data.latest,kind:'scope',status:'用途未核实',report:''};
+     data.requests=Array.from({length:5},(_,i)=>({...data.requests[0],report:i===0?'Model B':'',
+       unclearPurpose:true,decision:data.latest}));
+    }
     return r.fulfill({json:data});
    }
    const a=url.pathname==='/'?'index.html':url.pathname.slice(1);
-   assert(['index.html','mark.svg','screen.css','ui.js'].includes(a));
+   assert(['index.html','mark.svg','screen.css','ui.js','checks.js'].includes(a));
    return r.fulfill({path:path.join(assets,a)});
  });
  await p.goto(base+'/#dummy');
@@ -41,6 +47,10 @@ fs.mkdirSync(path.join(dir,'build'),{recursive:true});
  assert.strictEqual(await l('.branch').count(),2);
  assert.strictEqual(await l('.history .node').count(),0);
  await has('#events [data-row="1"]','降智到 Model B');
+ await has('#checkNow','第 2 条响应回报较低档型号');
+ await l('#checkNow').click();await has('#drawBody','回报较低档型号');
+ await has('#drawBody','第 2 条');await has('#drawBody','3 / 3');
+ await l('#close').click();await has('.headline','名称一致');
  await has('#resources','压缩 1 次');
  await snap('inside',412,952,'light');
  await l('#resources').click();await has('#drawBody','128,000');await has('#drawBody','93');
@@ -67,6 +77,12 @@ fs.mkdirSync(path.join(dir,'build'),{recursive:true});
  pending=false;await l('#pick').click();await l('#filter').fill('文档整理');await l('#picklist button').click();
  await has('#tree','文档整理');await has('#detail','未回报');assert.strictEqual(await l('.branch').count(),0);
  mixed=true;await has('#resources','压缩 1 次');
+ await has('#coverage','5 条待归属');await has('#checkNow','降智未知');
+ await has('#detail','本轮发送前记录');
+ await l('#checkNow').click();await has('#drawBody','另有 5 条用途未核实');
+ await has('#drawBody','1 / 5');await has('#drawBody','39 tokens');await has('#drawBody','Model B');
+ assert.doesNotMatch(await l('#drawBody').innerText(),/降智到|0 \/ 0/);
+ await l('#close').click();
  await l('#resources').click();await has('#drawBody','用途未核实的计量');await has('#drawBody','4 / 5 条');
  assert.doesNotMatch(await l('#drawBody').innerText(),/0 \/ 0/);
  await l('#close').click();mixed=false;

@@ -19,12 +19,12 @@ description: 按用户要求显示或关闭 Codex 输入框旁的简版模型标
 
 用户要求打开详细监控或仅调用 `$model-monitor` 时，使用当前 Codex 窗口的 `open_in_codex`。借助当前会话的环境变量定位对话，保持现有模型和正常任务不变。无需另启客户端、代理或测试会话。
 
-在一次 `functions.exec` 内构建并直接传递本机地址。地址含私有授权片段，避免单独运行脚本、回显地址或输出原始工具结果。
+在一次 `functions.exec` 内构建并直接传递本机地址。地址含有效期约一分钟的一次性授权片段，避免单独运行脚本、回显地址或输出原始工具结果。
 
 ```js
 const p=await tools.exec_command({cmd:"/opt/homebrew/bin/python3 -I -B -S ~/.codex/skills/model-monitor/scripts/target.py"});
 const url=p.output.trim();
-if(p.exit_code!==0 || !/^http:\/\/127\.0\.0\.1:\d+\/(?:\?t=[0-9a-f]{20})?#[\w-]{43}$/.test(url)){
+if(p.exit_code!==0 || !/^http:\/\/127\.0\.0\.1:\d+\/\?view=shortcut#hk\.[\w-]{43}$/.test(url)){
   text("监控入口暂不可用");
 }else{
   const result=await tools.mcp__codex_app__open_in_codex({placement:"right",target:{type:"browser",url}});

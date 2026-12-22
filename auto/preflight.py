@@ -11,7 +11,7 @@ def ready():
     if BASE!=(Path.home()/'.codex/model-guard').resolve() or not safe(BASE,True):return False
     for folder in ('desktop','auto'):
         if not safe(BASE/folder,True):return False
-    for item in ('desktop/codex','desktop/desktop_entry.py','desktop/desktop_observe.py','guard.py','evidence.py','join.key'):
+    for item in ('desktop/codex','desktop/desktop_entry.py','desktop/desktop_observe.py','guard.py','evidence.py','trace_codec.py','join.key'):
         if not safe(BASE/item) or not os.access(BASE/item,os.R_OK):return False
     if not os.access(BASE/'desktop/codex',os.X_OK):return False
     sys.path.insert(0,str(BASE/'desktop'))

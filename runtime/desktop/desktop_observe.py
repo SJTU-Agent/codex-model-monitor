@@ -4,6 +4,7 @@ from pathlib import Path
 BASE=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(BASE))
 from evidence import model as model_id, join_key, ref, tool_ref, SAMPLE_TOOLS, PARAMETERS, REMOVALS, STOP_REASONS
+import trace_codec
 DB=BASE/'reports-v2.sqlite'
 BOOT=time.time()
 RUN=secrets.token_hex(12)
@@ -27,7 +28,8 @@ def engines(obj):
 def call_count(obj):
     n=obj.get('num_engine_calls')
     return n if type(n) is int and 0<=n<=1000000 else None
-def evidence(obj):
+def evidence(obj,key=None):
+    if key is None:key=KEY
     kind=obj.get('type')
     if kind==TIMING:
         metrics=objdict(obj.get('timing_metrics'))
@@ -68,15 +70,15 @@ def evidence(obj):
         if reason in STOP_REASONS:
             report['stop_reason']=reason
     if isinstance(b.get('system_fingerprint'),str) and re.fullmatch(r'fp_[A-Za-z0-9_.-]{3,95}',b['system_fingerprint']):
-        report['config_ref']=ref(KEY,'configuration',b['system_fingerprint'])
+        report['config_ref']=ref(key,'configuration',b['system_fingerprint'])
     if isinstance(b.get('output'),list):
         items=[objdict(i) for i in b['output']]
         # An output item can link the exact final answer to this completion.
         # Omit any ambiguous or overlong list, never persist the item itself.
-        msgs=[ref(KEY,'message',v.get('id')) for v in items if v.get('type')=='message' and
+        msgs=[ref(key,'message',v.get('id')) for v in items if v.get('type')=='message' and
               v.get('role')=='assistant' and v.get('phase') in (None,'final_answer')]
         if 0<len(msgs)<=12 and all(msgs) and len(set(msgs))==len(msgs):report['message_refs']=sorted(msgs)
-        tools=[tool_ref(KEY,v) for v in items if v.get('type') in SAMPLE_TOOLS]
+        tools=[tool_ref(key,v) for v in items if v.get('type') in SAMPLE_TOOLS]
         if tools:
             report['tool_refs']=sorted(tools) if len(tools)<=32 and all(tools) and len(set(tools))==len(tools) else []
         report['has_message']=any(i.get('type')=='message' and i.get('role')=='assistant' for i in items)
@@ -94,8 +96,8 @@ def evidence(obj):
     # is conversation history and never used to infer a diagnostic baseline.
     if report['cache']=='cache_miss':
         report['changed_flag']=diag.get('reason')=='model_changed'
-    baseline=token(objdict(b.get('prompt_cache_options')).get('comparison_response_id'))
-    alternate=token(diag.get('comparison_response_id'))
+    baseline=ref(key,'response',objdict(b.get('prompt_cache_options')).get('comparison_response_id'))
+    alternate=ref(key,'response',diag.get('comparison_response_id'))
     if baseline and alternate and baseline!=alternate:
         report["invalid_baseline"]=True
     elif baseline or alternate:
@@ -105,13 +107,9 @@ def evidence(obj):
 def parse_line(b):
     if len(b)>8*1024*1024 or not any(k in b for k in markers):return
     if b'Received message ' not in b and b'SSE event: ' not in b:return
-    event=json.loads(b)
-    target=event.get('target')
-    if target not in ('tungstenite::protocol','codex_api::sse::responses'):return
-    msg=event.get('fields',{}).get('message','')
-    src,prefix=('WS','Received message ') if target=='tungstenite::protocol' else ('SSE','SSE event: ')
-    if not msg.startswith(prefix):return
-    obj=json.loads(msg[len(prefix):])
+    message=trace_codec.decode(b)
+    if not message:return
+    src,obj=message
     phase=obj.get('type')
     body=obj.get('response')
     if phase==TIMING:rid=objdict(obj.get('timing_metrics')).get('response_id')

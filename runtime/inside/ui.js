@@ -14,7 +14,8 @@ const textNum=n=>n==null?'—':n.toLocaleString('zh-CN');
 let key=location.hash.slice(1);
 const shortcut=new URLSearchParams(location.search).get('view')==='shortcut'||key.startsWith('hk.');
 let ready=!shortcut,needChoice=false;
-if(!shortcut){try{if(key)localStorage.setItem('codex-panel-key',key);else key=localStorage.getItem('codex-panel-key')||''}catch{}}
+// Retire credentials cached by earlier versions. Legacy links work only in memory.
+try{localStorage.removeItem('codex-panel-key')}catch{}
 if(location.hash)history.replaceState(null,'',location.pathname+location.search);
 window.addEventListener('hashchange',()=>{if(location.hash)location.reload()});
 const target=new URLSearchParams(location.search).get('t')||'';
@@ -33,11 +34,13 @@ function status(v){return '<span class="result '+mode(v?.level)+'">'+esc(v?.stat
 function asText(t){return esc(t||'未记录')}
 function coverage(d){
  const c=d.coverage||{};
+ if(!c.total&&d.diagnostics?.unattributed?.samples)return d.diagnostics.unattributed.samples+' 条待归属';
  return c.total?c.linked+' / '+c.total+' 条已配对'+(c.conflicts?' · '+c.conflicts+' 条冲突':''):'无可用样本'
 }
 function channel(d){
  const c=d.channel||{};
- if(!c.online)return c.dirty?'本机诊断暂不可读':'普通模式 · 逐条诊断未连接';
+ if(!c.online&&d.checks?.traceMatches)return '本地入站日志 · 诊断未连接';
+ if(!c.online)return c.dirty?'本机诊断暂不可读':'诊断状态与启动设置';
  if(!c.received)return '诊断已启动 · 等待首个事件';
  const src=c.transport==='WS'?'WebSocket':c.transport==='SSE'?'SSE':'诊断';
  return src+' 已收到事件'+(c.drops?' · 有采集缺口':'')
@@ -142,7 +145,7 @@ function treeView(d){
   const nested=i&&r.parent!==d.root?d.nodes.find(n=>n.id===r.parent)?.name:'';
   const hover=r.name+' · '+r.turns+' 轮'+(r.why?' · '+r.why:'');
   return '<button class="node '+(d.active===r.id?'on':'')+'" aria-pressed="'+(d.active===r.id)+'" title="'+esc(hover)+'" data-thread="'+r.id+'">'+label+
-    (nested?'<span class="nested">来自 '+esc(nested)+'</span>':'')+'<span class="fig">'+m+'</span>'+status(r)+'</button>'
+    (nested?'<span class="nested">来自 '+esc(nested)+'</span>':'')+'<span class="fig">'+m+'</span>'+status(r.branchDifference&&!['down','warn'].includes(r.level)?{level:'warn',status:'分支设置不同'}:r)+'</button>'
  }
  const pos=tree.querySelector('.children')?.scrollTop||0;
  const archive=done.length?'<div class="history"><button class="plain" id="toggleHistory" aria-expanded="'+archiveOpen+'">历史分支 · '+done.length+icon(archiveOpen?'down':'right')+'</button>'+(archiveOpen?'<div class="branches">'+done.map(n=>node(n,1)).join('')+'</div>':'')+'</div>':'';
@@ -203,7 +206,7 @@ function render(d){
  const branch=d.active!==d.root;
  const absent=!latest.report&&latest.kind==='unknown'&&latest.status==='未回报';
  const waiting=d.channel?.online&&!d.channel?.received;
- const why=absent&&!d.channel?.online?'本次连接未接入诊断，只能看到本机请求。点下方诊断状态查看启动设置。':
+ const why=absent&&!d.channel?.online?'本次连接未接入诊断。可先核对本地设置与发送记录。':
   absent&&waiting?'采集器已启动，正在等首个 WebSocket 或 SSE 事件。':
   absent&&d.pending?'这次请求还在进行，完成后再核对服务端声明。':
   absent?'通道已有事件，这条请求还没有可匹配的型号声明。':latest.why;
@@ -212,14 +215,21 @@ function render(d){
  const baselineEffort=branch?d.rootEffort:d.effort;
  det+=row(branch?'所属主轮配置':'本轮配置',val(d.expected,'未知')+(baselineEffort?'<span class="effort">'+esc(baselineEffort)+'</span>':''));
  if(branch&&d.effort&&d.effort!==baselineEffort)det+=row('本分支推理设置',val(d.effort));
- det+=row('客户端请求',val(latest.configured||latest.kind==='scope'?'':latest.model))+row('服务端回报',val(latest.report,absent?headline.status:'未回报'));
+ const unclear=latest.kind==='scope';
+ const sent=d.checks?.attemptModels;
+ det+=unclear&&sent?.length?row('本轮发送前记录',val(sent.join('、'))):row('客户端请求',val(latest.configured||unclear?'':latest.model));
+ det+=row('服务端回报',val(latest.report,unclear?'未能归属':absent&&d.pending&&d.channel?.online?'等待回报':'未回报'));
  if(d.rootTurn)det+=row('所属主对话','<button id="jump" class="plain">第 '+d.rootTurn+' 轮 '+icon('right')+'</button>');
  det+='<div class="note">'+icon('info')+'<span>'+esc(why||'暂无可核实的响应。')+'</span></div>';
- if(d.notes?.length)det+=d.notes.map(n=>'<div class="alarm">'+esc(n)+'</div>').join('');
+ det+=modelChecks.card(d);
+ if(d.notes?.length)det+=d.notes.filter(n=>!(d.checks?.lower?.length&&n.startsWith('本轮较早的请求有降级记录'))&&
+    !(d.checks?.state==='unknown'&&d.diagnostics?.unattributed?.samples&&n.includes('条记录无法排除压缩用途'))).map(n=>'<div class="alarm">'+esc(n)+'</div>').join('');
  const q=d.diagnostics;
  const audit=q?.samples!=null?'<button class="row fingerprint" id="resources"><span>推理与上下文</span><span>'+esc(resourceSummary(q))+icon('right')+'</span></button>':'';
  det+='<div class="diagnosis"><button class="row fingerprint" id="coverage" aria-label="查看诊断覆盖率"><span>'+esc(channel(d))+'</span><b>'+esc(coverage(d))+icon('right')+'</b></button>'+audit+'<button class="row fingerprint" id="behavior"><span>本地行为分析</span><span>'+esc(b.label||'样本不足')+icon('right')+'</span></button></div>';
  html('detail',det);
+ if($('checkNow'))$('checkNow').onclick=()=>modelChecks.show(snap);
+ modelChecks.update(d);
  if($('jump'))$('jump').onclick=()=>select(d.root,d.rootKey||'');
  $('coverage').onclick=review;
  if($('resources'))$('resources').onclick=()=>showDrawer('推理与上下文',resourceDetails(d));
@@ -239,6 +249,7 @@ function render(d){
   const dec=q.decision||{status:'未回报',level:'unknown'};
   let evidence=esc(dec.why||'暂无判定。');
   if(q.report)evidence+='<br>已按响应编号匹配'+(q.carrier==='header'?'事件头':'完成对象')+'，回报 '+esc(q.report)+'。';
+  if(q.report&&q.traceSource)evidence+='<br>来源　客户端已保存的入站日志 · '+esc(q.traceSource);
   if(q.parameterConflict)evidence+='<br>同一次完成响应的参数回报冲突，已忽略这些参数。';
   if(q.reportedEffort)evidence+='<br>推理档位　分支设置 '+esc(d.effort||'未知')+' · 回报 '+esc(q.reportedEffort)+(q.effortDelta==='lower'?'（回报较低）':'');
   if(q.outputLimit)evidence+='<br>回报的输出上限　'+textNum(q.outputLimit)+' tokens（含推理）';
@@ -334,4 +345,5 @@ async function launch(){
  }
  refresh(true);setInterval(()=>refresh(),1250);
 }
+modelChecks.bind();
 launch();

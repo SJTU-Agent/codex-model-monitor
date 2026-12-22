@@ -31,7 +31,7 @@
 | --- | --- | --- |
 | 找到轮次 | 用会话、轮次和父子关系读取 `turn_context`。主轮一旦改变选择，各轮仍用自己的记录。 | 不把今天的菜单选择套到昨天的回答上。菜单本身没有被录屏或单独审计。 |
 | 找到发送 | 结合可选钩子、发送记录和 `token_usage_record`。一轮可包含多次调用。 | 发送成功、记录了 token、某个型号出现在账号统计中，都不能代替响应声明。 |
-| 找到回报 | 从可选诊断流解析带编号的事件。仅在 `response.completed` 且状态为 `completed` 时接受有效的响应体或响应内头部型号。客户端和响应以相同编号的本机代号配对。 | 不按时间最近、当前窗口、输出风格或上一条成功记录补全。跨采集进程重复、声明矛盾或用途不明时保留未知。 |
+| 找到回报 | 从可选诊断流或已有本机入站日志解析带编号的事件。仅在 `response.completed` 且状态为 `completed` 时接受有效的响应体或响应内头部型号。客户端和响应以相同编号的本机代号配对。 | 不按时间最近、当前窗口、输出风格或上一条成功记录补全。跨采集进程重复、声明矛盾或用途不明时保留未知。 |
 | 区分工具调用和压缩 | 遇到缺少回执的压缩尝试时，检查完成响应中工具条目的类型和编号是否与本轮本地采样唯一吻合。忽略客户端自行添加、重复或来源不明的条目。 | 无法区分时把用量列入「用途未核实的计量」，不拿它判定降级。已确认为压缩的记录仍单独处理。 |
 | 归属最终回答 | 只有完成事件内的消息编号与本机最终回答编号唯一吻合，才标出对应条目。 | 最后一次网络请求可能是后台整理。无法配对时只展示逐条记录。 |
 | 判断档位 | 对照本机型号目录中的明确角色描述，选择为最高能力档、目标被列为面向较简单任务时才标「降智到 B」。 | 不按数字、后缀、速度、价格猜排序。若发送前已经换名，不能归因给服务端。没有方向证据时只显示不同或未知。 |
@@ -49,13 +49,15 @@
 
 ## 看过哪些项目，采用了什么
 
+已集成的四个项目、版本、原始许可和本地修改见[集成说明](integrations.md)。下表还列出评估过的其他方案。
+
 | 项目或论文 | 做法 | 本项目的处理 |
 | --- | --- | --- |
-| [is-gpt-nerfed 的检查代码](https://github.com/kiyoakii/is-gpt-nerfed/blob/ff0d7c0c8fdc8713273b6570b1ada1838eaad84c/plugin/skills/is-gpt-nerfed/scripts/nerfed#L620-L672) | 本地对比型号、推理档和窗口，另有主动分叉探测 | 借鉴被动比较，增加分支、轮次、设置和响应配对限制。没有自动分叉或定时探测。 |
-| [codex-model-watch](https://github.com/ysh1112/codex-model-watch) · [codex-routing-detector](https://github.com/darkdarkcocoa/codex-routing-detector) | 解析本地记录或观察 CLI 的服务端响应 | 将发送证据与完成回报分栏，不把 CLI 探针的结果转用于桌面端原对话。 |
+| [is-gpt-nerfed 的检查代码](https://github.com/kiyoakii/is-gpt-nerfed/blob/ff0d7c0c8fdc8713273b6570b1ada1838eaad84c/plugin/skills/is-gpt-nerfed/scripts/nerfed#L620-L672) | 本地对比型号、推理档和窗口，另有主动分叉探测 | 移植本地比较，增加分支、轮次、设置和响应配对限制。没有自动分叉或定时探测。 |
+| [codex-monitor](https://github.com/falyx6851-byte/codex-monitor) · [codex-routing-detector](https://github.com/darkdarkcocoa/codex-routing-detector) | 解析本地用量或观察 CLI 的服务端响应 | 移植用量解析，复用入站解析和快照识别。将发送证据与完成回报分栏。 |
 | [CodexDowngradedMonitor](https://github.com/mmdnaihuangbao/CodexDowngradedMonitor) | 多来源结合，含 Windows 进程内存扫描 | 只借鉴证据可能晚到的思路。此工具不扫描桌面应用内存。 |
 | [codex_state_monitor](https://github.com/YueDongSun/codex_state_monitor) | 将特定响应头的长度用作启发式信号 | [Codex 的实现说明](https://github.com/openai/codex/pull/9332)涉及轮次路由状态。缺乏稳定的长度到能力映射，不采用。 |
-| [ModelTrace](https://github.com/xqy2006/ModelTrace) · [llm-fingerprint-detector](https://github.com/ToseaAI/llm-fingerprint-detector) · [Dubias](https://github.com/Ikaleio/dubias) | 比较特定探测题的回答分布与候选库 | 需要额外采样。候选集合不全时，最接近的候选仍可能错。无法回溯刚才那条请求。 |
+| [ModelTrace](https://github.com/xqy2006/ModelTrace) · [llm-fingerprint-detector](https://github.com/ToseaAI/llm-fingerprint-detector) · [Dubias](https://github.com/Ikaleio/dubias) | 比较特定探测题的回答分布与候选库 | 集成 ModelTrace 的离线评分和参考库。即使归类成功，最接近的候选仍可能错。无法回溯刚才那条请求。 |
 | [codex-juice-eval](https://github.com/Leeiio/codex-juice-eval) · [codex-candy-eval](https://github.com/haowang02/codex-candy-eval) | 模型自报或固定能力题 | 自报数值没有独立验证，单题错误有多种成因。这些结果都不触发降级。 |
 | [SWAP](https://arxiv.org/abs/2611.35912) · [CoIn](https://aclanthology.org/2026.findings-emnlp.363/) | 受控的多次比较或有额外验证条件的推理审计 | 研究条件与普通被动对话不同。可帮助设计对照，不能充当本次响应的证书。 |
 
