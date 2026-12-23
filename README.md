@@ -3,19 +3,19 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/San-Y108/codex-model-monitor/releases/latest/download/CodexModelMonitor-macOS-arm64.zip"><img src="docs/assets/download-mac.svg" width="320" alt="下载 macOS 版 · Apple Silicon"></a>
-  <a href="https://github.com/San-Y108/codex-model-monitor/releases/latest/download/CodexModelMonitor-Windows-x64.exe"><img src="docs/assets/download-windows.svg" width="320" alt="下载 Windows 版 · x64 EXE"></a>
+  <a href="https://github.com/SJTU-Agent/codex-model-monitor/releases/latest/download/CodexModelMonitor-macOS-arm64.zip"><img src="docs/assets/download-mac.svg" width="320" alt="下载 macOS 版 · Apple Silicon"></a>
+  <a href="https://github.com/SJTU-Agent/codex-model-monitor/releases/latest/download/CodexModelMonitor-Windows-x64.exe"><img src="docs/assets/download-windows.svg" width="320" alt="下载 Windows 版 · x64 EXE"></a>
   <br>
   <sub>macOS 13+ · Apple Silicon　｜　Windows 10 / 11 · x64　｜　均内置 Python，无需终端</sub>
   <br>
-  <a href="https://github.com/San-Y108/codex-model-monitor/releases/latest">版本说明与 SHA-256 校验</a> · <a href="#install">安装指南</a>
+  <a href="https://github.com/SJTU-Agent/codex-model-monitor/releases/latest">版本说明与 SHA-256 校验</a> · <a href="#install">安装指南</a>
 </p>
 
 <div align="center">
 
 **逐条核对模型选择、请求记录和服务端回报。Mac 按 ⌥ M，Windows 从开始菜单打开。**
 
-[**下载源码 ZIP**](https://github.com/San-Y108/codex-model-monitor/archive/refs/heads/main.zip)　·　[读懂结果](#read)　·　[数据与隐私](#privacy)　·　[English](#english)
+[**下载源码 ZIP**](https://github.com/SJTU-Agent/codex-model-monitor/archive/refs/heads/main.zip)　·　[读懂结果](#read)　·　[数据与隐私](#privacy)　·　[English](#english)
 
 </div>
 
@@ -27,7 +27,7 @@
 <a id="try"></a>
 ## 先试一下，双击即可
 
-1. [下载源码压缩包](https://github.com/San-Y108/codex-model-monitor/archive/refs/heads/main.zip)，解压后双击根目录的 **`demo.html`**。演示只使用模拟数据，不读本机对话。
+1. [下载源码压缩包](https://github.com/SJTU-Agent/codex-model-monitor/archive/refs/heads/main.zip)，解压后双击根目录的 **`demo.html`**。演示只使用模拟数据，不读本机对话。
 2. 点击 **本轮检测**，找到第 2 条回报。对比上方的「最新请求」，看中途切换如何保留下来。
 3. 选择 **代码审查** 分支，点击「所属主对话」返回。切到「文档整理」，再看缺少回报时的状态。
 
@@ -60,7 +60,7 @@
 <a id="windows"></a>
 ## 安装到 Windows
 
-1. [下载 Windows x64 安装包](https://github.com/San-Y108/codex-model-monitor/releases/latest/download/CodexModelMonitor-Windows-x64.exe)，双击 EXE 并点击 **Install**。安装器仅为当前用户安装，完成后在默认浏览器打开本机面板。
+1. [下载 Windows x64 安装包](https://github.com/SJTU-Agent/codex-model-monitor/releases/latest/download/CodexModelMonitor-Windows-x64.exe)，双击 EXE 并点击 **Install**。安装器仅为当前用户安装，完成后在默认浏览器打开本机面板。
 2. 选择要查看的对话。用「切换对话」查看其他会话，或点「跟随最近活动」。关闭页面后，服务约三分钟无请求即退出。再次使用时从桌面或开始菜单打开 **Codex Model Monitor**。
 3. 在 Windows 设置的「应用」中选择 **Codex Model Monitor → 卸载**。卸载前先关闭面板并等待服务退出。
 
@@ -77,7 +77,7 @@ Windows 版需要本机 Codex 的 `state_*.sqlite`、`thread_history_*.sqlite` �
 
 在 Apple Silicon Mac（macOS 13+）上使用已安装到 `/Applications/ChatGPT.app` 的 Codex，先完成一次普通本地对话。
 
-1. [下载安装包](https://github.com/San-Y108/codex-model-monitor/releases/latest/download/CodexModelMonitor-macOS-arm64.zip)，解压 **`CodexModelMonitor-macOS-arm64.zip`**，双击 **CodexModelMonitor.app**。这个安装包内置 Python 和原生助手。页面顶部的源码 ZIP 用于开发与离线演示。
+1. [下载安装包](https://github.com/SJTU-Agent/codex-model-monitor/releases/latest/download/CodexModelMonitor-macOS-arm64.zip)，解压 **`CodexModelMonitor-macOS-arm64.zip`**，双击 **CodexModelMonitor.app**。这个安装包内置 Python 和原生助手。页面顶部的源码 ZIP 用于开发与离线演示。
 2. 点 **安装并启用诊断**，或者点 **仅安装面板**。安装器不会退出 Codex，也不会覆盖旧安装。
 3. 在 Codex 中按 **⌥ M**。增强诊断需等下次正常启动 Codex 后才生效。完成一轮对话，查看「本轮检测」里的**已配对数量**。
 
@@ -92,7 +92,7 @@ Windows 版需要本机 Codex 的 `state_*.sqlite`、`thread_history_*.sqlite` �
 已下载 ZIP 的用户，在解压后的目录打开终端，跳过前两行。建议先阅读[安装器](tools/manage.py)和[权限说明](docs/install.md)。
 
 ```sh
-git clone https://github.com/San-Y108/codex-model-monitor.git
+git clone https://github.com/SJTU-Agent/codex-model-monitor.git
 cd codex-model-monitor
 make test
 make install
@@ -176,4 +176,4 @@ make status
 
 **Codex Model Monitor** is an independent local diagnostic tool for macOS and Windows. On Windows x64, open the local log viewer from the Start menu. It reads existing records without enabling capture. On macOS, press **Option + M** in Codex to compare the selected model, client requests and server-reported names across a turn and its subagents. Matching names cannot certify model weights or hidden compute budgets.
 
-[Download the source ZIP](https://github.com/San-Y108/codex-model-monitor/archive/refs/heads/main.zip), extract it and open **`demo.html`** in a browser for an offline tour with synthetic data. The Apple Silicon installer checks local capabilities. Build 46709 was tested on hardware. Other builds require verification with a paired response. Review the [installation and rollback guide](docs/install.md) before enabling diagnostics.
+[Download the source ZIP](https://github.com/SJTU-Agent/codex-model-monitor/archive/refs/heads/main.zip), extract it and open **`demo.html`** in a browser for an offline tour with synthetic data. The Apple Silicon installer checks local capabilities. Build 46709 was tested on hardware. Other builds require verification with a paired response. Review the [installation and rollback guide](docs/install.md) before enabling diagnostics.
