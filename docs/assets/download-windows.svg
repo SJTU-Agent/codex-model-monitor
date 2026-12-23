@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="392" height="72" viewBox="0 0 392 72" role="img" aria-label="下载 Windows 版 · x64 · EXE">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1">
+      <stop stop-color="#1759BD"/><stop offset="1" stop-color="#193C87"/>
+    </linearGradient>
+  </defs>
+  <rect width="392" height="72" rx="16" fill="url(#bg)"/>
+  <circle cx="40" cy="36" r="22" fill="#C6E4FF"/>
+  <path d="M40 23v17m-7-7 7 7 7-7M29 42v5h22v-5" fill="none" stroke="#173E80" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="70" y="44" fill="white" font-family="PingFang SC,Noto Sans CJK SC,sans-serif" font-size="21" font-weight="700">下载 Windows 版</text>
+  <path stroke="#83ACF4" d="M252 23v26"/>
+  <text x="321" y="41" fill="#E8F3FF" text-anchor="middle" font-family="Arial,sans-serif" font-size="16" font-weight="600">x64 · EXE</text>
+</svg>
