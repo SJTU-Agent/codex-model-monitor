@@ -2,11 +2,19 @@
   <img src="docs/assets/overview.svg" width="100%" alt="Codex Model Monitor。示例中三次请求都选择 Model A，服务端依次回报 A、B、A。">
 </p>
 
+<p align="center">
+  <a href="https://github.com/San-Y108/codex-model-monitor/releases/latest/download/CodexModelMonitor-macOS-arm64.zip"><img src="docs/assets/download-mac.svg" width="392" alt="一键下载安装包 · macOS Apple Silicon"></a>
+  <br>
+  <sub>macOS 13+ · 解压后双击 CodexModelMonitor.app · 无需终端 · 未经 Apple 公证</sub>
+  <br>
+  <a href="https://github.com/San-Y108/codex-model-monitor/releases/latest">版本说明与 SHA-256 校验</a> · <a href="#install">安装指南</a>
+</p>
+
 <div align="center">
 
 **在 Codex 里按 <kbd>⌥</kbd> + <kbd>M</kbd>，核对每次请求选了什么、发了什么、服务端回报了什么。**
 
-[**下载源码 ZIP**](https://github.com/San-Y108/codex-model-monitor/archive/refs/heads/main.zip)　·　[安装到 Mac](#install)　·　[读懂结果](#read)　·　[数据与隐私](#privacy)　·　[English](#english)
+[**下载源码 ZIP**](https://github.com/San-Y108/codex-model-monitor/archive/refs/heads/main.zip)　·　[读懂结果](#read)　·　[数据与隐私](#privacy)　·　[English](#english)
 
 </div>
 
@@ -47,7 +55,7 @@
 
 在 Apple Silicon Mac（macOS 13+）上使用已安装到 `/Applications/ChatGPT.app` 的 Codex，先完成一次普通本地对话。
 
-1. 解压 **`CodexModelMonitor-macOS-arm64.zip`**，双击 **CodexModelMonitor.app**。这个安装包内置 Python 和原生助手。页面顶部的源码 ZIP 用于开发与离线演示。
+1. [下载安装包](https://github.com/San-Y108/codex-model-monitor/releases/latest/download/CodexModelMonitor-macOS-arm64.zip)，解压 **`CodexModelMonitor-macOS-arm64.zip`**，双击 **CodexModelMonitor.app**。这个安装包内置 Python 和原生助手。页面顶部的源码 ZIP 用于开发与离线演示。
 2. 点 **安装并启用诊断**，或者点 **仅安装面板**。安装器不会退出 Codex，也不会覆盖旧安装。
 3. 在 Codex 中按 **⌥ M**。增强诊断需等下次正常启动 Codex 后才生效。完成一轮对话，查看「本轮检测」里的**已配对数量**。
 
