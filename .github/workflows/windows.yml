@@ -1,0 +1,24 @@
+name: Windows installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/windows-installer]
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Build, install, test and uninstall
+        shell: pwsh
+        run: ./windows/build.ps1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-x64
+          path: build/windows/CodexModelMonitor-Windows-x64.exe
+          if-no-files-found: error
+          retention-days: 5

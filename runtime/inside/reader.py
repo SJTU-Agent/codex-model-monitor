@@ -295,19 +295,20 @@ def latest_view(requests,pending,client,chosen,descriptions,background,behavior_
         decision.update(status='行为异常 · 降级未知',level='warn',kind='behavior',why=behavior_info['why'])
     return dict(model=row.get("client") or '',report=row.get("report") or '',**decision)
 class Reader:
-    def __init__(self,home,key,initial):
+    def __init__(self,home,key,initial,local_only=False):
+        self.local_only=local_only
         def optional(path):
             try:return db(path)
             except sqlite3.Error:return None
         self.home=home;self.s=db(database(home,'state'));self.h=db(database(home,'thread_history'))
         try:self.l=db(database(home,'logs'))
         except sqlite3.Error:self.l=None
-        self.g=optional(home/'model-guard/monitor.sqlite')
+        self.g=None if local_only else optional(home/'model-guard/monitor.sqlite')
         self.initial=initial;self.key=key;self.lock=threading.Lock();self.cache=OrderedDict()
         self.names={};self.edges={};self.nextmeta=0;self.timing={};self.closed=set();self.byref={};self.private={};self.kids=defaultdict(list)
         self.dirty=False;self.live={}
         self.base=home/'model-guard';self.reports=None;self.check_channel=0;self.has_attempts=False
-        try:self.join=ev.join_key(self.base)
+        try:self.join=key[:32] if local_only else ev.join_key(self.base)
         except OSError:self.join=None
         self.profiles=behavior.Profiles(self.base)
         self.catalog=ev.catalog(home);self.processed=OrderedDict();self.headers=OrderedDict()
@@ -429,7 +430,7 @@ class Reader:
         if now>=self.check_channel:
             self.check_channel=now+2
             try:
-                if not self.g:
+                if not self.local_only and not self.g:
                     try:self.g=db(self.base/'monitor.sqlite')
                     except sqlite3.Error:pass
                 if not self.l:
@@ -437,7 +438,7 @@ class Reader:
                     except sqlite3.Error:pass
                 self.has_attempts=bool(self.g and "attempts_v2" in ev.tables(self.g))
                 f=self.base/'reports-v2.sqlite'
-                if self.reports is None and f.is_file() and not f.is_symlink() and self.join:
+                if not self.local_only and self.reports is None and f.is_file() and not f.is_symlink() and self.join:
                     c=db(f)
                     if {"frames","health"}<=ev.tables(c):self.reports=c
                     else:c.close()
@@ -710,7 +711,7 @@ class Reader:
             latest=dict(model=current or own,report='',**ev.verdict(expected,{'client':current or own}))
             latest.update(status='等待读取',kind='unknown',level='unknown')
         if not self.l:notes.add('发送日志暂不可用，仅按可核实记录显示。')
-        if not self.g:notes.add('暂时读不到钩子记录。')
+        if not self.local_only and not self.g:notes.add('暂时读不到钩子记录。')
         if hook and hook['phase']=='ready' and not reqs and not started:latest['configured']=True
         reports=sorted({x['report'] for x in reqs if x.get('report') and not x.get('conflict') and not x.get('compaction')})
         engines=sorted({x['engine'] for x in reqs if x.get('engine')})

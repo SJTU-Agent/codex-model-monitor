@@ -2,14 +2,25 @@
 from pathlib import Path
 import ctypes,hashlib,hmac,json,os,sys,time,socket,http.server,urllib.parse,threading,contextlib
 os.umask(0o077)
-os.nice(7)
+if hasattr(os, 'nice'):os.nice(7)
 base=Path(__file__).resolve().parent
 sys.path.insert(0,str(base))
 from reader import Reader
 import diagnosis
-cfg=json.loads((base/'private.json').read_text())
-port=cfg['port'];origin='http://127.0.0.1:'+str(port)
-key=cfg['key']
+home = Path.home()/'.codex'
+portable = False
+ticket = None
+def configure(settings, root, launch_ticket=None):
+    global cfg, home, port, origin, key, portable, ticket
+    cfg, home, ticket = settings, root, launch_ticket
+    portable = ticket is not None
+    port = cfg['port']
+    origin = 'http://127.0.0.1:' + str(port)
+    key = cfg['key']
+
+def configure_mac():
+    configure(json.loads((base/'private.json').read_text()), Path.home()/'.codex')
+
 engine=None
 gate=threading.Lock()
 hits=0;last=time.monotonic()
@@ -27,10 +38,15 @@ def authorized(value):
     return hmac.compare_digest(sig,hmac.digest(key.encode(),label.encode(),'sha256').hex())
 claim_lock=threading.Lock()
 def exchange(value):
+    global ticket
     if not re.fullmatch(r'[a-zA-Z0-9_-]{43}',value):return
     # Only this one socket-activated process accepts tickets. Serialize the
     # open/validate/consume section across its concurrent HTTP handlers.
     with claim_lock:
+        if portable:
+            if not ticket or not hmac.compare_digest(ticket, value):return
+            ticket = None
+            return dict(session=session_key(time.time()),thread='',match='windows')
         return consume(value)
 def consume(value):
     folder=base.parent/'hotkey/claims'
@@ -84,18 +100,19 @@ class Web(http.server.BaseHTTPRequestHandler):
             if not item:return self.send(403)
             return self.send(200,json.dumps(item).encode(),'application/json; charset=utf-8')
         if not authorized(self.headers.get('X-Panel','')):return self.send(403)
+        last=time.monotonic()
         try:
             if u.path=='/api/coverage':
                 with audit_lock:
                     if time.monotonic()>=next_check or cached is None:
-                        cached=diagnosis.summary(Path.home()/'.codex')
+                        cached=dict(online=False,icon='windows') if portable else diagnosis.summary(home)
                         next_check=time.monotonic()+5
                     body=json.dumps(cached,separators=(',',':')).encode()
                 return self.send(200,body,'application/json; charset=utf-8')
             args=urllib.parse.parse_qs(u.query,max_num_fields=6)
             def q(n):return args.get(n,[''])[0][:64]
             with gate:
-                if engine is None:engine=Reader(Path.home()/'.codex',key.encode(),cfg['thread'])
+                if engine is None:engine=Reader(home,key.encode(),cfg['thread'],local_only=portable)
                 last=time.monotonic()
                 if u.path=='/api/changes':
                     snapshot=engine.recent_changes(q('thread'))
@@ -108,11 +125,11 @@ class Web(http.server.BaseHTTPRequestHandler):
                 else:
                     snapshot=engine.snapshot(q('thread'),q('round'),q('follow')=='1')
                 hits+=1
-                if hits==1 or hits%10==0:
+                if not portable and (hits==1 or hits%10==0):
                     (base/'activity').write_text(str(int(time.time()))+' '+str(hits))
             data=json.dumps(snapshot,separators=(',',':'),ensure_ascii=False).encode()
         except Exception as e:
-            (base/'error-kind').write_text(type(e).__name__)
+            if not portable:(base/'error-kind').write_text(type(e).__name__)
             return self.send(503,b'{}','application/json')
         self.send(200,data,'application/json; charset=utf-8')
 def activation():
@@ -126,6 +143,7 @@ def activation():
 class Local(http.server.ThreadingHTTPServer):
     def handle_error(self,*args):pass
 if __name__=='__main__':
+    configure_mac()
     http=Local(('127.0.0.1',port),Web,bind_and_activate=False)
     http.socket.close();http.socket=activation();http.timeout=2
     while time.monotonic()-last<50:http.handle_request()

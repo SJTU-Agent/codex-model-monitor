@@ -12,6 +12,8 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&
 const stamp=(t,full=false)=>{if(!t)return '—';const d=new Date(t*1000),n=x=>String(x).padStart(2,'0');return (full?n(d.getMonth()+1)+'/'+n(d.getDate())+' ':'')+n(d.getHours())+':'+n(d.getMinutes())+(!full?':'+n(d.getSeconds()):'')};
 const textNum=n=>n==null?'—':n.toLocaleString('zh-CN');
 let key=location.hash.slice(1);
+const windowsPanel=new URLSearchParams(location.search).get('platform')==='windows';
+if(windowsPanel)document.querySelector('h1').textContent='模型监控 · 本地日志';
 const shortcut=new URLSearchParams(location.search).get('view')==='shortcut'||key.startsWith('hk.');
 let ready=!shortcut,needChoice=false;
 // Retire credentials cached by earlier versions. Legacy links work only in memory.
@@ -50,7 +52,7 @@ $('info').onclick=()=>showDrawer('判定依据',
  '<h3>读取逐条回报</h3><p>只接纳与本条响应编号匹配的完成事件。回报名与请求名相同，仍无法确认模型权重、推理预算或是否降级。轮次通知、用量图和连接握手不能填入单条回报。</p>'+
  '<h3>降级和同名变化</h3><p>回报明确指向目录中的较低档型号时显示“降智到”。仅有名称差异会保留原名和未知状态。同名变化需要服务端明确的模型变化诊断和已核实的比较对象。耗时和输出风格不会触发降级判定。</p>'+
  '<h3>本机被动分析</h3><p>只在最终回答完成后，按分支、语言、模型配置和任务类别比较。行为检测仍在验证，不发黄灯。监控不保存对话正文副本，不发额外模型请求，不阻止回复。</p>'+
- '<h3>诊断范围</h3><p>按 ⌥M 重新定位到正在看的对话。点诊断状态可查看原图标的接入设置。只有收到 WebSocket 或 SSE 事件，才说明诊断通道收到了数据。还要核对具体请求是否已配对。已经结束的连接无法补抓。</p>');
+ (windowsPanel?'<h3>Windows 本地日志</h3><p>点击切换对话查看其他会话。仅读取已有的本机记录。缺少配对回报时无法确定后台使用的型号。</p>':'<h3>诊断范围</h3><p>按 ⌥M 重新定位到正在看的对话。点诊断状态可查看原图标的接入设置。只有收到 WebSocket 或 SSE 事件，才说明诊断通道收到了数据。还要核对具体请求是否已配对。已经结束的连接无法补抓。</p>'));
 let archiveOpen=false;
 function select(t,r=''){
  if(!ready)return;
@@ -109,6 +111,7 @@ async function review(){
   const q=await res.json();if(!stillHere())return;
   if(!q.online){
    const hints={
+    windows:['Windows 本地日志模式','仅读取现有的会话与诊断记录，不接管客户端连接。'],
     armed:['原图标已设置','本次 macOS 登录期间，下次完全退出再用原图标启动时会尝试接入。只关窗口不会重建连接。'],
     disabled:['原图标诊断已关闭','当前可查看本机请求。'],
     version:['诊断接口不兼容','诊断暂时跳过，等适配后再开启。'],
@@ -305,7 +308,7 @@ $('pause').onclick=()=>{paused=!paused;$('pause').innerHTML=icon(paused?'play':'
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!paused)refresh(true)});
 async function chooseThread(mode){
  needChoice=true;thread='';round='';state('请选择对话',true);
- const notes={access:'当前窗口标识不可读，请选择对话。',ambiguous:'有多个同名对话，请核对时间后选择。',conflict:'窗口标识不一致，请选择对话。',nonlocal:'当前页面没有本机 Codex 记录，请选择对话。',unavailable:'当前对话暂不可读，请选择其他对话。'};
+ const notes={windows:'选择要查看的本地对话。若列表为空，请先在 Codex 完成一次本地对话。',access:'当前窗口标识不可读，请选择对话。',ambiguous:'有多个同名对话，请核对时间后选择。',conflict:'窗口标识不一致，请选择对话。',nonlocal:'当前页面没有本机 Codex 记录，请选择对话。',unavailable:'当前对话暂不可读，请选择其他对话。'};
  const note=notes[mode]||'未能唯一识别当前对话。新对话有本机记录后即可识别。';
  html('detail','<div class="empty">'+esc(note)+'</div>');html('events','');html('tree','');$('stats').textContent='';$('roundbar').hidden=true;
  const r=await fetch('/api/choices',{headers:{'X-Panel':key},cache:'no-store',signal:AbortSignal.timeout(5000)});
@@ -340,7 +343,7 @@ async function launch(){
    ready=true;
    if(!/^[a-f0-9]{20}$/.test(thread))await chooseThread(match);
   }catch{
-   ready=false;state('请重新打开',true);error('快捷入口已过期或暂不可用。在当前对话再按一次 ⌥M。');return
+   ready=false;state('请重新打开',true);error(windowsPanel?'请从开始菜单重新打开监控面板。':'快捷入口已过期或暂不可用。在当前对话再按一次 ⌥M。');return
   }
  }
  refresh(true);setInterval(()=>refresh(),1250);

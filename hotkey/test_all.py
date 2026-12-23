@@ -61,6 +61,7 @@ def test():
         print('19 resolution checks passed',flush=True)
         sys.path.insert(0,str(f))
         import service
+        service.configure_mac()
         listener.close()
         server=service.Local(('127.0.0.1',port),service.Web)
         threading.Thread(target=server.serve_forever,daemon=True).start()
