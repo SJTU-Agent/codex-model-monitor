@@ -9,7 +9,11 @@ $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
 & $compiler /Qp windows/setup.iss
 if ($LASTEXITCODE) { throw 'Compilation failed' }
 $setup = (Resolve-Path build/windows/CodexModelMonitor-Windows-x64.exe).Path
-$dest = Join-Path $env:TEMP ("Monitor Test " + [guid]::NewGuid())
+if ($env:GITHUB_ACTIONS -ne 'true') {
+    Get-FileHash $setup -Algorithm SHA256
+    exit 0
+}
+$dest = Join-Path $env:RUNNER_TEMP ("Monitor Test " + [guid]::NewGuid())
 $proc = Start-Process $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$dest`"" -Wait -PassThru
 if ($proc.ExitCode) { throw "Installation failed $($proc.ExitCode)" }
 $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Codex Model Monitor.lnk'
@@ -17,7 +21,11 @@ $desktop = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Codex M
 foreach ($link in @($shortcut,$desktop)) {
     if (!(Test-Path $link)) { throw 'Missing shortcut' }
     $item = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
-    if ($item.TargetPath -ne "$dest\python\pythonw.exe" -or $item.Arguments -ne "-ISB `"$dest\panel.py`"") { throw 'Invalid shortcut' }
+    Write-Host "Target $($item.TargetPath) arguments $($item.Arguments) expected directory $dest"
+    if ($item.Arguments -notmatch '^-ISB "(.+)"$') { throw 'Unexpected arguments' }
+    $script = $Matches[1]
+    python -ISB -c "import os,sys;assert os.path.samefile(sys.argv[1],sys.argv[2]) and os.path.samefile(sys.argv[3],sys.argv[4])" $item.TargetPath "$dest\python\pythonw.exe" $script "$dest\panel.py"
+    if ($LASTEXITCODE) { throw 'Invalid shortcut' }
 }
 & "$dest\python\python.exe" -ISB windows/smoke.py $dest
 if ($LASTEXITCODE) { throw 'Installed panel test failed' }
